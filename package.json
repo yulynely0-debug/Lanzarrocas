@@ -1,0 +1,1 @@
+{"name":"lanzarrocas","version":"1.0.0","main":"lanzarrocas.js","scripts":{"start":"node lanzarrocas.js"},"dependencies":{"ws":"^8.23.1"}}
