@@ -92,7 +92,8 @@ function drawItem(c, id, x, y) {
       c.fillStyle = '#4d535c'; c.fillRect(-11, 3, 22, 2.5);
       c.strokeStyle = '#d0d7de'; c.lineWidth = 1.5; c.beginPath(); c.arc(0, 4, 7, Math.PI * 1.1, Math.PI * 1.6); c.stroke(); break;
     case 'aureola':
-      c.shadowColor = '#ffe066'; c.shadowBlur = 10; c.strokeStyle = '#ffd23f'; c.lineWidth = 3; ell(0, -6, 9, 3); c.stroke(); break;
+      c.strokeStyle = 'rgba(255,224,102,.35)'; c.lineWidth = 6; ell(0, -6, 9, 3); c.stroke();
+      c.strokeStyle = '#ffd23f'; c.lineWidth = 3; ell(0, -6, 9, 3); c.stroke(); break;
     case 'banana':
       c.strokeStyle = '#ffd23f'; c.lineWidth = 6; c.beginPath(); c.moveTo(-10, -1); c.quadraticCurveTo(0, -15, 10, -1); c.stroke();
       c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-8, -3); c.quadraticCurveTo(0, -14, 8, -3); c.stroke();
@@ -126,16 +127,15 @@ function drawItem(c, id, x, y) {
   c.restore();
 }
 
-/* ---------- Roca ---------- */
+/* ---------- Roca (color plano: mas rapido que degradado en cada frame) ---------- */
 const RJ = [1, .82, 1.08, .9, 1.1, .8, .98];
 function drawRock(c, x, y, r, a, gold) {
   c.save(); c.translate(x, y); c.rotate(a);
   c.beginPath();
   RJ.forEach((j, i) => { const t = i / RJ.length * 6.2832, px = Math.cos(t) * r * j, py = Math.sin(t) * r * j; i ? c.lineTo(px, py) : c.moveTo(px, py); });
   c.closePath();
-  const g = c.createRadialGradient(-r * .3, -r * .3, r * .1, 0, 0, r * 1.2);
-  g.addColorStop(0, gold ? '#fff3a0' : '#bdbdbd'); g.addColorStop(1, gold ? '#b8860b' : '#5a5a5a');
-  c.fillStyle = g; c.fill(); c.strokeStyle = gold ? '#7a5a00' : '#363636'; c.lineWidth = 1; c.stroke();
+  c.fillStyle = gold ? '#e8b923' : '#8a8a8a';
+  c.fill(); c.strokeStyle = gold ? '#7a5a00' : '#363636'; c.lineWidth = 1; c.stroke();
   c.restore();
 }
 
@@ -197,13 +197,18 @@ function cloud(x, y, s) {
   [[0, 0, 18], [16, -8, 22], [36, 0, 18], [18, 4, 20]].forEach(([a, b, r]) => { ctx.beginPath(); ctx.arc(x + a * s, y + b * s, r * s, 0, 7); ctx.fill(); });
 }
 
-/* ---------- Partículas y efectos ---------- */
+/* ---------- Partículas y efectos (con límite) ---------- */
 const P = []; let shake = 0;
+const PMAX = 300;
 function burst(x, y, n, cols, sp, life, g = .15, size = 3) {
-  for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = Math.random() * sp; P.push({ k: 'd', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * .3, l: life * (.6 + Math.random() * .6), m: life, s: size * (.5 + Math.random()), c: cols[i % cols.length], g }); }
+  for (let i = 0; i < n; i++) {
+    if (P.length >= PMAX) return;
+    const a = Math.random() * 6.283, v = Math.random() * sp;
+    P.push({ k: 'd', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * .3, l: life * (.6 + Math.random() * .6), m: life, s: size * (.5 + Math.random()), c: cols[i % cols.length], g });
+  }
 }
-const textFx = (x, y, t, c) => P.push({ k: 't', x, y, vx: 0, vy: -1.2, l: 50, m: 50, t, c, g: 0 });
-const ring = (x, y, c) => P.push({ k: 'r', x, y, vx: 0, vy: 0, l: 30, m: 30, c, g: 0 });
+const textFx = (x, y, t, c) => { if (P.length < PMAX) P.push({ k: 't', x, y, vx: 0, vy: -1.2, l: 50, m: 50, t, c, g: 0 }); };
+const ring = (x, y, c) => { if (P.length < PMAX) P.push({ k: 'r', x, y, vx: 0, vy: 0, l: 30, m: 30, c, g: 0 }); };
 
 const pm = {};   // estado visual por jugador
 function onEv(e) {
@@ -218,10 +223,9 @@ function onEv(e) {
 /* ---------- Personita ---------- */
 function fig(d, p, mine, now) {
   const x = d.x, y = d.y, dir = p.dir, hue = (p.id * 67) % 360, fl = d.flash > 0 && (d.flash & 1);
-  const col = fl ? '#fff' : \`hsl(\${hue},65%,52%)\`, dk = fl ? '#fff' : \`hsl(\${hue},60%,30%)\`;
+  const col = fl ? '#fff' : `hsl(${hue},65%,52%)`, dk = fl ? '#fff' : `hsl(${hue},60%,30%)`;
   const air = !p.on, ph = d.phase;
-  const h = 0;
-  ctx.fillStyle = \`rgba(0,0,0,\${.25 * (1 - h * .6)})\`; ctx.beginPath(); ctx.ellipse(x, y + 3, 14 * (1 - h * .4), 4 * (1 - h * .4), 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 3, 14, 4, 0, 0, 7); ctx.fill();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const limb = (ax, ay, bx, by, w, c) => { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); };
   const hipY = y - 20, shY = y - 35;
@@ -258,7 +262,7 @@ function fig(d, p, mine, now) {
   if (hold) drawRock(ctx, hx + dir * 3, hy, 4, 0, p.hat === 'aureola');
   // nombre y vida
   ctx.textAlign = 'center'; ctx.font = 'bold 11px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.55)';
-  const label = \`\${p.name}  Nv \${p.level}\`;
+  const label = `${p.name}  Nv ${p.level}`;
   const lb = p.level >= 12 ? p.name + '  Nv MAX' : label;
   ctx.strokeText(lb, x, y - 83); ctx.fillStyle = '#fff'; ctx.fillText(lb, x, y - 83);
   ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - 19, y - 79, 38, 6);
@@ -291,8 +295,8 @@ function renderMe() {
 }
 function renderMe0() {
   const L = me.level, a = 50 * (L - 1) ** 2, b = 50 * L * L;
-  document.getElementById('who').textContent = \`\${name} · Nivel \${L}\`;
-  document.getElementById('xptxt').textContent = \`XP \${me.xp} / \${b}\`;
+  document.getElementById('who').textContent = `${name} · Nivel ${L}`;
+  document.getElementById('xptxt').textContent = `XP ${me.xp} / ${b}`;
   document.getElementById('xpf').style.width = Math.max(0, Math.min(100, (me.xp - a) / (b - a) * 100)) + '%';
   const inv = document.getElementById('inv'); inv.innerHTML = '';
   const cnt = {}; me.items.forEach(i => cnt[i] = (cnt[i] || 0) + 1);
@@ -307,7 +311,7 @@ function renderMe0() {
     inv.appendChild(c);
   });
   document.getElementById('eqinfo').textContent = me.equip
-    ? \`Equipado: \${NAMES[me.equip]} (\${RAR[me.equip]}). Toca la pantalla para lanzar; toca un objeto para equiparlo.\`
+    ? `Equipado: ${NAMES[me.equip]} (${RAR[me.equip]}). Toca la pantalla para lanzar; toca un objeto para equiparlo.`
     : 'Sube de nivel para desbloquear objetos. Toca la pantalla para lanzar una roca.';
 }
 ws.onopen = () => ws.send(JSON.stringify({ type: 'join', name }));
@@ -319,7 +323,7 @@ ws.onmessage = e => {
     me = m; renderMe();
     if (m.up) {
       const msg = document.getElementById('msg');
-      msg.textContent = \`Nivel \${m.level}. Nuevo objeto: \${NAMES[m.equip]}\`; msg.textContent = 'Nivel ' + m.level + (m.level >= 12 ? ' MAX' : '') + (m.got ? ' · Halo de ángel desbloqueado' : ''); msg.style.opacity = 1;
+      msg.textContent = 'Nivel ' + m.level + (m.level >= 12 ? ' MAX' : '') + (m.got ? ' · Halo de ángel desbloqueado' : ''); msg.style.opacity = 1;
       setTimeout(() => msg.style.opacity = 0, 2500);
       const d = pm[me.id]; if (d) { burst(d.x, d.y - 30, 30, ['#ffd23f', '#fff', '#bc8cff'], 7, 40, .1, 3.5); ring(d.x, d.y - 30, '#ffd23f'); }
     }
@@ -350,6 +354,22 @@ cv.addEventListener('pointerdown', e => {
   ws.send(JSON.stringify({ type: 'throw', dx: tx - mp.x, dy: ty - (mp.y - 30) }));
 });
 
+/* ---------- Prediccion de tu personita: se mueve al instante en el movil ---------- */
+const pred = { x: null, y: null };
+let lastNow = performance.now();
+function stepPred(now) {
+  const dt = Math.min(50, now - lastNow) / 33; lastNow = now;
+  if (!me) return;
+  const mp = state.players.find(p => p.id === me.id);
+  if (!mp) return;
+  if (pred.x === null) { pred.x = mp.x; pred.y = mp.y; return; }
+  const vx = ((inp.r ? 4 : 0) - (inp.l ? 4 : 0)) * dt;
+  pred.x = Math.max(10, Math.min(W - 10, pred.x + vx));
+  const diff = mp.x - pred.x;
+  pred.x += Math.abs(diff) > 60 ? diff : diff * 0.15;   // el servidor corrige suavemente
+  pred.y += (mp.y - pred.y) * 0.5;
+}
+
 /* ---------- Ruedita de zoom ---------- */
 let zoom = 1, zoomT = 1, zrot = 0;
 function setZoom(v) { zoomT = Math.max(0.5, Math.min(2, v)); document.getElementById('zv').textContent = 'x' + zoomT.toFixed(1); }
@@ -372,6 +392,7 @@ function setZoom(v) { zoomT = Math.max(0.5, Math.min(2, v)); document.getElement
 
 /* ---------- Bucle de dibujo ---------- */
 function draw(now) {
+  stepPred(now);
   ctx.fillStyle = '#0d1117'; ctx.fillRect(0, 0, 800, 450);
   ctx.save();
   if (shake > .3) { ctx.translate((Math.random() - .5) * shake, (Math.random() - .5) * shake); shake *= .88; } else shake = 0;
@@ -389,15 +410,19 @@ function draw(now) {
   cloud(((t * 6) % 1900) - 150, 470, 1); cloud(((t * 4 + 700) % 1900) - 150, 540, .7); cloud(((t * 9 + 1300) % 1900) - 150, 430, .8);
   structs.filter(q => q.solid === false).forEach(drawStruct); structs.filter(q => q.solid !== false).forEach(drawStruct);
   for (const p of state.players) {
+    const isMe = me && p.id === me.id;
     const d = pm[p.id] || (pm[p.id] = { x: p.x, y: p.y, phase: 0, throwAt: -1e4, aim: 0, flash: 0 });
-    const moving = Math.abs(p.x - d.x) > .4;
-    d.x += (p.x - d.x) * .5; d.y += (p.y - d.y) * .5;
+    const tx = isMe && pred.x !== null ? pred.x : p.x;
+    const ty = isMe && pred.y !== null ? pred.y : p.y;
+    const moving = Math.abs(tx - d.x) > .4;
+    if (isMe) { d.x = tx; d.y = ty; }
+    else { d.x += (tx - d.x) * .5; d.y += (ty - d.y) * .5; }
     if (moving) d.phase += .35;
     if (d.flash > 0) d.flash--;
-    fig(d, p, me && p.id === me.id, now);
+    fig(d, p, isMe, now);
   }
   for (const r of state.rocks) {
-    P.push({ k: 'd', x: r.x, y: r.y, vx: 0, vy: 0, l: 12, m: 12, s: 3, c: r.g ? '#ffd23f' : '#bbb', g: 0 });
+    if (P.length < PMAX) P.push({ k: 'd', x: r.x, y: r.y, vx: 0, vy: 0, l: 12, m: 12, s: 3, c: r.g ? '#ffd23f' : '#bbb', g: 0 });
     drawRock(ctx, r.x, r.y, 6, r.x * .08, r.g);
   }
   for (let i = P.length - 1; i >= 0; i--) {
@@ -435,7 +460,7 @@ const ITEMS = {
   absurdo: [],
 };
 const KNOWN = new Set(Object.values(ITEMS).flat());
-const HALO_LEVEL = 2;   /*zhalo*/ // nivel en el que se desbloquea el halo
+const HALO_LEVEL = 2;   // nivel en el que se desbloquea el halo
 function rollItem() {
   const r = Math.random();
   const l = ITEMS[r < 0.6 ? 'comun' : r < 0.9 ? 'raro' : 'absurdo'];
@@ -475,30 +500,8 @@ const STRUCTS = [
 ];
 const SOLIDS = STRUCTS.filter(s => s.solid !== false);
 const hits = (x, y, s) => x - 9 < s.x + s.w && x + 9 > s.x && y - PH < s.y + s.h && y > s.y;
-
-/*zbots*/
 const SIDE = SOLIDS.filter(s => s.k !== 'plat' && s.k !== 'roof');   // plataformas y techo no bloquean de lado
-function doThrow(p) {
-  if (p.cd > 0) return;
-  const a = p.dir > 0 ? -0.3 : Math.PI + 0.3;
-  p.cd = 15;
-  rocks.push({ x: p.x + p.dir * 8, y: p.y - 35, vx: Math.cos(a) * 12, vy: Math.sin(a) * 12, owner: p.id, k: save[p.name].equip === 'aureola' ? 2 : 1 });
-  ev.push({ t: 'throw', id: p.id, a, x: p.x, y: p.y - 35 });
-}
-function botAI(b) {
-  let t = null, bd = 1e9;
-  for (const q of players.values()) if (!q.bot) { const d = Math.abs(q.x - b.x) + Math.abs(q.y - b.y); if (d < bd) { bd = d; t = q; } }
-  b.inp = { l: false, r: false, j: false };
-  if (!t || bd > 900) return;
-  const dx = t.x - b.x;
-  b.dir = dx >= 0 ? 1 : -1;
-  if (Math.abs(dx) > 260) b.inp[dx > 0 ? 'r' : 'l'] = true;
-  else if (Math.abs(dx) < 140) b.inp[dx > 0 ? 'l' : 'r'] = true;
-  if (b.on && Math.random() < 0.02) b.jreq = true;
-  if (b.on && b.px !== undefined && Math.abs(b.px - b.x) < 0.1 && (b.inp.l || b.inp.r)) b.jreq = true;
-  b.px = b.x;
-  if (Math.abs(t.y - b.y) < 70 && Math.abs(dx) < 520 && Math.random() < 0.025) doThrow(b);
-}
+const WORLD_MSG = JSON.stringify({ type: 'world', W, H, GROUND, structs: STRUCTS });   // se envia una sola vez por jugador
 
 const html = Buffer.from(HTML, 'utf8');
 const server = http.createServer((req, res) => {
@@ -509,11 +512,6 @@ const wss = new WebSocketServer({ server });
 
 let nextId = 1, ev = [], rocks = [];
 const players = new Map();
-[1, 1, 2].forEach((L, i) => {
-  const b = { id: nextId++, bot: true, ws: { readyState: 3, send() {} }, name: 'Bot-' + (i + 1), inp: {}, dir: -1, cd: 0, on: true };
-  save[b.name] = { xp: 50 * (L - 1) ** 2, items: [], equip: '' };
-  spawn(b); players.set(b.id, b);
-});
 
 function spawn(p) {
   let x = 40;
@@ -528,7 +526,6 @@ function profile(p) {
   return { type: 'me', id: p.id, xp: s.xp, level: levelOf(s.xp), items: s.items, equip: s.equip };
 }
 function addXp(p, n) {
-  if (p.bot) return;
   const s = save[p.name], old = levelOf(s.xp);
   s.xp = Math.min(7200, s.xp + n);
   let got = false;
@@ -549,7 +546,7 @@ wss.on('connection', ws => {
       if (!KNOWN.has(s.equip)) s.equip = s.items[s.items.length - 1] || '';
       if (levelOf(s.xp) >= HALO_LEVEL && !s.items.includes('aureola')) { s.items.push('aureola'); s.equip = 'aureola'; }
       spawn(p); players.set(p.id, p);
-      ws.send(JSON.stringify({ type: 'world', W, H, GROUND, structs: STRUCTS }));
+      ws.send(WORLD_MSG);
       ws.send(JSON.stringify(profile(p)));
     } else if (!p.name) return;
     else if (m.type === 'input') { if (m.j && !p.inp.j) p.jreq = true; p.inp = { l: !!m.l, r: !!m.r, j: !!m.j }; }
@@ -568,7 +565,6 @@ wss.on('connection', ws => {
 
 setInterval(() => {
   for (const p of players.values()) {
-    if (p.bot) botAI(p);
     const vx = (p.inp.r ? 4 : 0) - (p.inp.l ? 4 : 0);
     if (vx) p.dir = Math.sign(vx);
     if (p.jreq) {
@@ -598,8 +594,6 @@ setInterval(() => {
       for (const s of SOLIDS) if (overX(s) && p.y <= s.y + 0.01 && ny >= s.y && (land === null || s.y < land)) land = s.y;
       if (land === null && ny >= GROUND) land = GROUND;
       if (land !== null) { ny = land; p.vy = 0; p.on = true; p.jc = 0; }
-    } else {
-      
     }
     p.y = ny;
     if (p.cd > 0) p.cd--;
@@ -607,7 +601,7 @@ setInterval(() => {
 
   rocks = rocks.filter(r => {
     const k = r.k || 1; r.vy += RGRAV * k;
-    for (let i = 0; i < 6; i++) {                 // 3 sub-pasos para no atravesar plataformas finas
+    for (let i = 0; i < 6; i++) {                 // 6 sub-pasos para no atravesar plataformas finas
       r.x += r.vx * k / 6; r.y += r.vy * k / 6;
       if (r.y > GROUND) { ev.push({ t: 'ground', x: r.x, y: GROUND }); return false; }
       if (r.x < 0 || r.x > W) return false;
