@@ -102,7 +102,8 @@ function esc(s) { return String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '
 function fmt(s) { s = Math.max(0, s | 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
 
 /* ---------- Sonido (generado por el navegador, sin archivos) ---------- */
-let sndOn = localStorage.getItem('snd') !== '0';
+let sndOn = true;
+try { sndOn = localStorage.getItem('snd') !== '0'; } catch (e) {}
 let AC = null;
 function ac() {
   try {
@@ -137,7 +138,7 @@ const SFX = {
 document.addEventListener('pointerdown', () => ac(), { once: true });
 document.getElementById('bsnd').addEventListener('click', () => {
   sndOn = !sndOn;
-  localStorage.setItem('snd', sndOn ? '1' : '0');
+  try { localStorage.setItem('snd', sndOn ? '1' : '0'); } catch (e) {}
   document.getElementById('bsnd').textContent = 'Sonido: ' + (sndOn ? 'on' : 'off');
   if (sndOn) SFX.pickup();
 });
@@ -386,9 +387,7 @@ const ring = (x, y, c) => { if (P.length < PMAX) P.push({ k: 'r', x, y, vx: 0, v
 
 const pm = {};
 function onEv(e) {
-  const now = performance.now();
   if (e.t === 'shot') {
-    const d = pm[e.id]; if (d) d.flash = Math.max(d.flash, 2);
     burst(e.x, e.y, 4, ['#fff', '#ffd23f'], 2, 10, .02, 2.5);
     (SFX[e.w] || SFX.rock)();
   }
@@ -420,7 +419,9 @@ function fig(d, p, mine, now) {
   ctx.fillStyle = fl ? '#fff' : '#222';
   [f2, f1].forEach(f => { ctx.beginPath(); ctx.ellipse(f[0] + 3 * dir, f[1] + 1, 5, 2.6, 0, 0, 7); ctx.fill(); });
   if (p.wings) drawWings(x - dir * 3, shY + 4, dir, air, now);
-  const aim = typeof p.aim === 'number' ? p.aim : (dir > 0 ? 0 : Math.PI);
+  // brazo: cuelga con el arma y solo se levanta al disparar
+  const aim = p.sh ? (typeof p.aim === 'number' ? p.aim : (dir > 0 ? 0 : Math.PI)) : (dir > 0 ? Math.PI / 2 - 0.35 : Math.PI / 2 + 0.35);
+  const gunA = p.sh ? aim : (dir > 0 ? 0.7 : Math.PI - 0.7);
   limb(x, shY, x + Math.cos(aim) * 13, shY + Math.sin(aim) * 13, 4, dk);
   limb(x, shY, x, hipY, 6, col);
   ctx.fillStyle = '#f4cfa6'; ctx.strokeStyle = dk; ctx.lineWidth = 2;
@@ -431,8 +432,8 @@ function fig(d, p, mine, now) {
   if (p.hat) { ctx.save(); ctx.translate(x, y - 53); ctx.scale(dir, 1); drawItem(ctx, p.hat, 0, 0); ctx.restore(); }
   const hx = x + Math.cos(aim) * 14, hy = shY + Math.sin(aim) * 14;
   ctx.fillStyle = '#f4cfa6'; ctx.beginPath(); ctx.arc(hx, hy, 2.6, 0, 7); ctx.fill();
-  if (p.rock) drawRock(ctx, hx + 3, hy, 4.5, 0, true);
-  else drawGun(hx, hy, aim, p.wep || 'pistol');
+  if (p.rock) drawRock(ctx, hx + 3 * dir, hy, 4.5, 0, true);
+  else drawGun(hx, hy, gunA, p.wep || 'pistol');
   if (p.shield) { ctx.strokeStyle = 'rgba(88,166,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 22, 24, 0, 7); ctx.stroke(); }
   if (p.spd) { ctx.fillStyle = 'rgba(255,210,63,.9)'; ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.fillText('VEL', x, y - 92); }
   if (p.rock) { ctx.fillStyle = '#ffd23f'; ctx.font = 'bold 9px system-ui'; ctx.textAlign = 'center'; ctx.fillText('ROCAS ' + p.rockS + 's', x, y - 102); }
@@ -455,7 +456,7 @@ function fig(d, p, mine, now) {
 
 /* ---------- Red y HUD ---------- */
 let name = '';
-try { name = localStorage.getItem('name') || ''; } catch {}
+try { name = localStorage.getItem('name') || ''; } catch (e) {}
 let ws = null, me = null, state = { players: [], rocks: [], mice: [], ev: [], pu: [], movers: [] };
 const inp = { l: false, r: false, j: false };
 
@@ -470,7 +471,7 @@ function submitName() {
   const v = document.getElementById('nin').value.trim().slice(0, 12);
   if (!v) { document.getElementById('nerr').textContent = 'Escribe un nombre'; return; }
   name = v;
-  try { localStorage.setItem('name', name); } catch {}
+  try { localStorage.setItem('name', name); } catch (e) {}
   document.getElementById('login').style.display = 'none';
   connect();
 }
@@ -490,7 +491,7 @@ function connect() {
   ws.onmessage = onMessage;
 }
 
-// Barra de armas: se dibuja una vez y se actualiza con el estado
+// Barra de armas
 const slotEls = Array.from(document.querySelectorAll('.slot'));
 let lastSlotKey = '';
 function curWep() {
@@ -502,8 +503,12 @@ function selectWep(w) {
   if (me.level < WLVL[w]) { showMsg(WNAME[w] + ' se desbloquea en nivel ' + WLVL[w]); return; }
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'wep', w }));
 }
-slotEls.forEach((el, i) => el.addEventListener('click', () => selectWep(el.dataset.w)));
-addEventListener('keydown', e => { const n = parseInt(e.key, 10); if (n >= 1 && n <= 4) selectWep(WIDS[n - 1]); });
+slotEls.forEach(el => el.addEventListener('click', () => selectWep(el.dataset.w)));
+addEventListener('keydown', e => {
+  if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+  const n = parseInt(e.key, 10);
+  if (n >= 1 && n <= 4) selectWep(WIDS[n - 1]);
+});
 
 function updateBar() {
   const lvl = me ? me.level : 1, cw = curWep();
@@ -619,25 +624,38 @@ const keys = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'j' };
 addEventListener('keydown', e => { if (keys[e.key]) { inp[keys[e.key]] = true; sendInput(); } });
 addEventListener('keyup', e => { if (keys[e.key]) { inp[keys[e.key]] = false; sendInput(); } });
 
-/* ---------- Disparo: toca o manten pulsado ---------- */
-let firing = false, aimA = 0;
-function aimFrom(e) {
+/* ---------- Disparo: siempre hacia donde mira la personita ---------- */
+// La direccion horizontal es la de la personita (como la roca). El dedo solo inclina
+// el tiro hacia arriba o abajo segun este mas alto o mas bajo que ella.
+let firing = false, fireId = null, ptr = null;
+function faceDir() {
+  if (inp.r && !inp.l) return 1;
+  if (inp.l && !inp.r) return -1;
   const mp = me && state.players.find(p => p.id === me.id);
-  if (!mp) return null;
+  return mp ? mp.dir : 1;
+}
+function aimFrom(pt) {
+  const d = me && pm[me.id];
+  if (!d || !pt) return null;
   const r = cv.getBoundingClientRect();
-  const sx = (e.clientX - r.left) * 800 / r.width, sy = (e.clientY - r.top) * 450 / r.height;
-  const wx = camX + sx / zoom, wy = camY + sy / zoom;
-  return Math.atan2(wy - (mp.y - 35), wx - mp.x);
+  const px = (pt.clientX - r.left) * 800 / r.width, py = (pt.clientY - r.top) * 450 / r.height;
+  const cx = (d.x - camX) * zoom, cy = (d.y - 35 - camY) * zoom;
+  let t = Math.atan2(py - cy, Math.max(30, Math.abs(px - cx)));
+  t = Math.max(-0.9, Math.min(0.9, t));
+  return faceDir() > 0 ? t : Math.PI - t;
 }
 function sendFire() {
-  if (ws && ws.readyState === 1 && me) ws.send(JSON.stringify({ type: 'fire', a: aimA }));
+  if (!(ws && ws.readyState === 1 && me)) return;
+  const a = aimFrom(ptr);
+  if (a === null) return;
+  ws.send(JSON.stringify({ type: 'fire', a }));
 }
 cv.addEventListener('pointerdown', e => {
-  const a = aimFrom(e); if (a === null) return;
-  aimA = a; firing = true; sendFire();
+  ptr = { clientX: e.clientX, clientY: e.clientY };
+  fireId = e.pointerId; firing = true; sendFire();
 });
-cv.addEventListener('pointermove', e => { if (firing) { const a = aimFrom(e); if (a !== null) aimA = a; } });
-['pointerup', 'pointercancel'].forEach(t => addEventListener(t, () => { firing = false; }));
+cv.addEventListener('pointermove', e => { if (firing && e.pointerId === fireId) ptr = { clientX: e.clientX, clientY: e.clientY }; });
+['pointerup', 'pointercancel'].forEach(t => addEventListener(t, e => { if (e.pointerId === fireId) firing = false; }));
 setInterval(() => { if (firing) sendFire(); }, 50);
 
 /* ---------- Prediccion de tu personita ---------- */
@@ -749,7 +767,7 @@ const ROUND_MS = 180000, INTER_MS = 8000, MAP_EVERY = 5, PU_EVERY = 10000, BOX_E
 const FLY_UP = -3, FLY_ACC = 0.7, SPEED_TICKS = 300, ROCK_TICKS = 450, ROCK_CD = 9, MAX_PU = 4;
 const SAVE = path.join(__dirname, 'save.json');
 let save = {};
-try { save = JSON.parse(fs.readFileSync(SAVE)); } catch {}
+try { save = JSON.parse(fs.readFileSync(SAVE)); } catch (e) {}
 let dirty = false;
 setInterval(() => { if (dirty) { fs.writeFileSync(SAVE, JSON.stringify(save)); dirty = false; } }, 5000);
 
@@ -832,7 +850,7 @@ const players = new Map();
 function initGun(p) {
   p.wep = 'pistol'; p.ammo = {}; p.rg = {}; p.idle = {};
   for (const w of WEP_IDS) { p.ammo[w] = WEAPONS[w].mag; p.rg[w] = 0; p.idle[w] = 0; }
-  p.rockT = 0; p.cd = 0; p.aimA = 0;
+  p.rockT = 0; p.cd = 0; p.aimA = 0; p.shootT = 0;
 }
 function spawn(p) {
   let x = 40;
@@ -843,7 +861,7 @@ function spawn(p) {
   p.x = x; p.y = GROUND; p.vx = p.vy = 0; p.on = true; p.rid = null;
   p.shield = 0; p.spd = 0;
   for (const w of WEP_IDS) { p.ammo[w] = WEAPONS[w].mag; p.rg[w] = 0; p.idle[w] = 0; }
-  p.rockT = 0; p.cd = 0;
+  p.rockT = 0; p.cd = 0; p.shootT = 0;
   p.hp = maxHpOf(levelOf(save[p.name].xp));
 }
 function profile(p, extra = {}) {
@@ -881,7 +899,7 @@ function hurt(p, dmg, o, ex, ey) {
   }
 }
 
-// Disparo instantaneo en linea recta. Devuelve el jugador golpeado (si hay).
+// Disparo instantaneo en linea recta.
 function traceShot(p, ang, w, ox, oy) {
   const dx = Math.cos(ang), dy = Math.sin(ang);
   let x = ox, y = oy, endX = null, endY = null;
@@ -909,14 +927,14 @@ function fire(p, a) {
   p.dir = Math.cos(a) >= 0 ? 1 : -1;
   const ox = p.x + Math.cos(a) * 10, oy = p.y - 35 + Math.sin(a) * 10;
   if (p.rockT > 0) {
-    p.cd = ROCK_CD;
+    p.cd = ROCK_CD; p.shootT = 10;
     makeRock(p, a, ox, oy);
     ev.push({ t: 'shot', w: 'rock', id: p.id, x: ox, y: oy });
     return;
   }
   const w = WEAPONS[p.wep];
   if (!w || levelOf(save[p.name].xp) < w.lvl || p.ammo[p.wep] <= 0) return;
-  p.ammo[p.wep]--; p.idle[p.wep] = 0; p.cd = w.cd;
+  p.ammo[p.wep]--; p.idle[p.wep] = 0; p.cd = w.cd; p.shootT = 10;
   ev.push({ t: 'shot', w: p.wep, id: p.id, x: ox, y: oy });
   for (let i = 0; i < w.pellets; i++) {
     let ang = a;
@@ -957,7 +975,7 @@ wss.on('connection', ws => {
   const p = { id: nextId++, ws, name: null, inp: {}, dir: 1, ccd: 0, on: true, k: 0, d: 0, shield: 0, spd: 0, rid: null };
   initGun(p);
   ws.on('message', raw => {
-    let m; try { m = JSON.parse(raw); } catch { return; }
+    let m; try { m = JSON.parse(raw); } catch (e) { return; }
     if (m.type === 'join' && !p.name) {
       const nm = String(m.name || '').trim().slice(0, 12);
       if (!nm) { ws.send(JSON.stringify({ type: 'error', msg: 'Escribe un nombre' })); return; }
@@ -1038,15 +1056,16 @@ function gameTick(now) {
     if (p.ccd > 0) p.ccd--;
     if (p.spd > 0) p.spd--;
     if (p.rockT > 0) p.rockT--;
+    if (p.shootT > 0) p.shootT--;
 
     // recarga automatica de cada arma
     for (const w of WEP_IDS) {
-      const sp2 = WEAPONS[w];
-      if (p.ammo[w] < sp2.mag) {
+      const ws2 = WEAPONS[w];
+      if (p.ammo[w] < ws2.mag) {
         p.rg[w]++;
-        if (p.rg[w] >= sp2.regen) { p.ammo[w]++; p.rg[w] = 0; }
+        if (p.rg[w] >= ws2.regen) { p.ammo[w]++; p.rg[w] = 0; }
         p.idle[w]++;
-        if (sp2.idle && p.idle[w] >= sp2.idle) p.ammo[w] = sp2.mag;
+        if (ws2.idle && p.idle[w] >= ws2.idle) p.ammo[w] = ws2.mag;
       } else { p.rg[w] = 0; p.idle[w] = 0; }
     }
 
@@ -1126,7 +1145,7 @@ function broadcastState(now) {
       id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp, maxHp: maxHpOf(levelOf(save[p.name].xp)),
       dir: p.dir, on: p.on, level: levelOf(save[p.name].xp), hat: save[p.name].equip || '',
       shield: p.shield, spd: p.spd, wings: !!save[p.name].wings,
-      wep: p.wep, ammo: p.ammo[p.wep], aim: p.aimA,
+      wep: p.wep, ammo: p.ammo[p.wep], aim: p.aimA, sh: p.shootT > 0 ? 1 : 0,
       rock: p.rockT > 0 ? 1 : 0, rockS: Math.ceil(p.rockT * 0.033),
     })),
     rocks: rocks.map(r => ({ x: r.x, y: r.y, g: r.k > 1 ? 1 : 0 })),
