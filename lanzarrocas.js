@@ -12,6 +12,7 @@ const HTML = `<!DOCTYPE html>
   canvas#c { width: 100%; display: block; }
   #hud { padding: 8px 10px 4px; }
   #top { display: flex; justify-content: space-between; font-size: 14px; }
+  #who { cursor: pointer; text-decoration: underline dotted; }
   #xp { height: 6px; background: #30363d; border-radius: 3px; margin-top: 5px; overflow: hidden; }
   #xpf { height: 100%; width: 0; background: linear-gradient(90deg, #58a6ff, #bc8cff); transition: width .4s; }
   #btns { display: flex; justify-content: space-between; padding: 10px; }
@@ -36,6 +37,10 @@ const HTML = `<!DOCTYPE html>
   #board table { border-collapse: collapse; margin-top: 12px; min-width: 240px; }
   #board td { padding: 5px 12px; border-bottom: 1px solid #30363d; }
   #board .big { font-size: 20px; font-weight: bold; }
+  #login { position: fixed; inset: 0; background: rgba(13,17,23,.97); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 10; gap: 10px; }
+  #login input { font-size: 18px; padding: 10px; border-radius: 10px; border: 1px solid #30363d; background: #161b22; color: #fff; width: 220px; text-align: center; }
+  #login button { width: 220px; height: 44px; font-size: 16px; }
+  #login .err { color: #f85149; font-size: 13px; min-height: 16px; }
   #zwrap { position: fixed; left: 0; right: 0; bottom: 14px; padding: 0; display: flex; justify-content: center; pointer-events: none; z-index: 5; }
   #zw { width: 96px; height: 96px; pointer-events: auto; box-shadow: 0 0 0 2px #2d333b; }
   #zr::before { top: 5px; width: 9px; height: 9px; margin-left: -4.5px; }
@@ -53,6 +58,12 @@ const HTML = `<!DOCTYPE html>
 <div id="msg"></div>
 <div id="kf"></div>
 <div id="board"></div>
+<div id="login">
+  <div style="font-size:18px;font-weight:bold">Elige tu nombre</div>
+  <input id="nin" maxlength="12" placeholder="Nombre">
+  <button id="nbtn">Entrar</button>
+  <div class="err" id="nerr"></div>
+</div>
 <div id="btns">
   <div class="g">
     <button id="bl"><svg viewBox="0 0 24 24"><polygon points="16,4 6,12 16,20"/></svg></button>
@@ -194,7 +205,7 @@ function drawWings(x, y, dir, flap, now) {
   ctx.restore();
 }
 
-/* ---------- Plataformas moviles y power-ups (dibujados por codigo) ---------- */
+/* ---------- Power-ups y cajas (dibujados por codigo) ---------- */
 function drawPU(x, y, t) {
   const bob = Math.sin(performance.now() / 300) * 2;
   ctx.save(); ctx.translate(x, y - 12 + bob); ctx.lineWidth = 2;
@@ -362,10 +373,42 @@ function fig(d, p, mine, now) {
 /* ---------- Red y HUD ---------- */
 let name = '';
 try { name = localStorage.getItem('name') || ''; } catch {}
-if (!name) { name = prompt('Tu nombre:') || 'Anon'; try { localStorage.setItem('name', name); } catch {} }
-const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
-let me = null, state = { players: [], rocks: [], mice: [], ev: [], pu: [], movers: [] };
+let ws = null, me = null, state = { players: [], rocks: [], mice: [], ev: [], pu: [], movers: [] };
 const inp = { l: false, r: false, j: false };
+
+// Pantalla de nombre: se usa al entrar y cuando el nombre ya esta en uso
+function askName(err) {
+  const box = document.getElementById('login');
+  box.style.display = 'flex';
+  document.getElementById('nerr').textContent = err || '';
+  const inpEl = document.getElementById('nin');
+  inpEl.value = name || '';
+  inpEl.focus();
+}
+function submitName() {
+  const v = document.getElementById('nin').value.trim().slice(0, 12);
+  if (!v) { document.getElementById('nerr').textContent = 'Escribe un nombre'; return; }
+  name = v;
+  try { localStorage.setItem('name', name); } catch {}
+  document.getElementById('login').style.display = 'none';
+  connect();
+}
+document.getElementById('nbtn').addEventListener('click', submitName);
+document.getElementById('nin').addEventListener('keydown', e => { if (e.key === 'Enter') submitName(); });
+// Tocar tu nombre arriba permite cambiarlo
+document.getElementById('who').addEventListener('click', () => {
+  if (!me) return;
+  if (ws) ws.close();
+  ws = null; me = null;
+  askName('');
+});
+
+function connect() {
+  ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
+  ws.onopen = () => ws.send(JSON.stringify({ type: 'join', name }));
+  ws.onclose = () => { if (me === null && !document.getElementById('login').style.display.includes('flex')) document.getElementById('who').textContent = 'Desconectado'; };
+  ws.onmessage = onMessage;
+}
 
 function renderMe() {
   const L = me.level;
@@ -386,7 +429,7 @@ function renderMe() {
     if (cnt[id] > 1) { x.setTransform(2, 0, 0, 2, 0, 0); x.font = 'bold 10px system-ui'; x.textAlign = 'right'; x.fillStyle = '#fff'; x.fillText('x' + cnt[id], 41, 41); }
     c.style.borderColor = RCOL[RAR[id]];
     if (id === me.equip) c.className = 'eq';
-    c.onclick = () => ws.readyState === 1 && ws.send(JSON.stringify({ type: 'equip', item: id }));
+    c.onclick = () => ws && ws.readyState === 1 && ws.send(JSON.stringify({ type: 'equip', item: id }));
     inv.appendChild(c);
   });
   let info = me.equip
@@ -412,10 +455,15 @@ function showBoard(m) {
   m.board.forEach(r => { rows += '<tr><td>' + esc(r.name) + '</td><td>' + r.k + '</td><td>' + r.d + '</td></tr>'; });
   b.innerHTML = '<div class="big">Fin de la ronda</div><div>Siguiente mapa: ' + esc(m.map) + '</div><table>' + rows + '</table><div style="margin-top:12px;opacity:.7">Nueva ronda en unos segundos</div>';
 }
-ws.onopen = () => ws.send(JSON.stringify({ type: 'join', name }));
-ws.onclose = () => document.getElementById('who').textContent = 'Desconectado';
-ws.onmessage = e => {
+function onMessage(e) {
   const m = JSON.parse(e.data);
+  if (m.type === 'error') {
+    // nombre en uso: volver a pedir nombre
+    if (ws) ws.close();
+    ws = null;
+    askName(m.msg);
+    return;
+  }
   if (m.type === 'world') {
     W = m.W; H = m.H; GROUND = m.GROUND; structs = m.structs;
     if (me) showMsg('Nuevo mapa: ' + m.map);
@@ -434,9 +482,9 @@ ws.onmessage = e => {
     const mm = me && m.players.find(q => q.id === me.id);
     if (mm && me) document.getElementById('hpn').textContent = 'Vida ' + Math.max(0, Math.ceil(mm.hp)) + ' / ' + mm.maxHp + ' · K ' + me.kills + ' D ' + me.deaths + (m.inter ? '' : ' · Ronda ' + fmt(m.rt));
   }
-};
+}
 
-function sendInput() { ws.readyState === 1 && ws.send(JSON.stringify({ type: 'input', ...inp })); }
+function sendInput() { ws && ws.readyState === 1 && ws.send(JSON.stringify({ type: 'input', ...inp })); }
 function hold(id, key) {
   const b = document.getElementById(id);
   const set = v => e => { e.preventDefault(); inp[key] = v; sendInput(); };
@@ -450,7 +498,7 @@ addEventListener('keyup', e => { if (keys[e.key]) { inp[keys[e.key]] = false; se
 
 cv.addEventListener('pointerdown', e => {
   const mp = me && state.players.find(p => p.id === me.id);
-  if (!mp || ws.readyState !== 1) return;
+  if (!mp || !ws || ws.readyState !== 1) return;
   const r = cv.getBoundingClientRect();
   const tx = (e.clientX - r.left) * 800 / r.width, ty = (e.clientY - r.top) * 450 / r.height;
   ws.send(JSON.stringify({ type: 'throw', dx: tx - mp.x, dy: ty - (mp.y - 30) }));
@@ -543,6 +591,9 @@ function draw(now) {
   requestAnimationFrame(draw);
 }
 requestAnimationFrame(draw);
+
+// Arranque: si ya hay nombre guardado se conecta, si no se pide
+if (name) connect(); else askName('');
 </script>
 </body>
 </html>
@@ -560,20 +611,17 @@ try { save = JSON.parse(fs.readFileSync(SAVE)); } catch {}
 let dirty = false;
 setInterval(() => { if (dirty) { fs.writeFileSync(SAVE, JSON.stringify(save)); dirty = false; } }, 5000);
 
-// Objetos desbloqueables (el cliente los dibuja por codigo)
 const ITEMS = { comun: [], raro: ['aureola'], absurdo: [] };
 const KNOWN = new Set(Object.values(ITEMS).flat());
 const HALO_LEVEL = 2, CAT_LEVEL = 3, CAT_CD = 7, MOUSE_DMG = 1.33, MOUSE_RANGE = 700;
 const MAX_LVL = 12, MAX_XP = 7200;
 const PU_TYPES = ['shield', 'double', 'triple', 'heal', 'speed'];
 
-// Nivel L empieza en 50*(L-1)^2 de XP y termina en 50*L^2.
 const levelOf = xp => Math.min(MAX_LVL, Math.floor(Math.sqrt(xp / 50)) + 1);
 const loOf = L => 50 * (L - 1) * (L - 1);
 const hiOf = L => 50 * L * L;
 const maxHpOf = lvl => Math.round(100 * 1.6 ** (lvl - 1));
 
-// Estructuras base. (x, y) = esquina superior izquierda. solid:false = solo decoracion.
 const crate = (x, y) => ({ k: 'crate', x, y, w: 40, h: 40 });
 const plat = (x, y, w = 100) => ({ k: 'plat', x, y, w, h: 14 });
 const BASE_STRUCTS = [
@@ -595,7 +643,6 @@ const BASE_STRUCTS = [
   { k: 'stone', x: 1330, y: 708, w: 20, h: 92 },
   crate(1500, 760), crate(1540, 760), crate(1540, 720),
 ];
-// Plataformas moviles (base). ax/ay: direccion del movimiento. amp: recorrido. sp: velocidad.
 const MOVER_BASE = [
   { x0: 300, y0: 560, w: 110, h: 14, ax: 1, ay: 0, amp: 260, sp: 0.5, ph: 0 },
   { x0: 1000, y0: 280, w: 110, h: 14, ax: 0, ay: 1, amp: 120, sp: 0.6, ph: 1.5 },
@@ -688,7 +735,6 @@ function startRound() {
   for (const p of players.values()) { p.k = 0; p.d = 0; spawn(p); }
   rocks = []; mice = []; pu = [];
 }
-// Recoger un objeto del suelo
 function pickup(p, u, now) {
   if (u.t === 'box') {
     const s = save[p.name];
@@ -712,7 +758,16 @@ wss.on('connection', ws => {
   ws.on('message', raw => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.type === 'join' && !p.name) {
-      p.name = String(m.name || 'Anon').slice(0, 12);
+      const nm = String(m.name || '').trim().slice(0, 12);
+      if (!nm) { ws.send(JSON.stringify({ type: 'error', msg: 'Escribe un nombre' })); return; }
+      // no dejar entrar a dos jugadores con el mismo nombre a la vez
+      for (const q of players.values()) {
+        if (q.name && q.name.toLowerCase() === nm.toLowerCase()) {
+          ws.send(JSON.stringify({ type: 'error', msg: 'Ese nombre ya esta en uso. Elige otro.' }));
+          return;
+        }
+      }
+      p.name = nm;
       const s = (save[p.name] = save[p.name] || { xp: 0, items: [] });
       s.items = s.items.filter(i => KNOWN.has(i));
       if (!KNOWN.has(s.equip)) s.equip = s.items[s.items.length - 1] || '';
@@ -738,7 +793,6 @@ wss.on('connection', ws => {
 });
 
 function gameTick(now) {
-  // plataformas moviles
   const tt = now / 1000;
   for (const m of MOVERS) {
     m.px = m.x; m.py = m.y;
@@ -755,7 +809,6 @@ function gameTick(now) {
       if (p.on) { p.vy = -10; p.on = false; p.jc = 1; p.rid = null; ev.push({ t: 'jump', x: p.x, y: p.y }); }
       else if ((p.jc || 0) < 2) { p.vy = -9; p.jc = 2; ev.push({ t: 'jump', x: p.x, y: p.y - 20 }); }
     }
-    // viajar con la plataforma movil si estas encima
     if (p.on && p.rid) { p.x += p.rid.x - p.rid.px; p.y += p.rid.y - p.rid.py; }
 
     if (vx) {
@@ -768,7 +821,6 @@ function gameTick(now) {
       }
     }
 
-    // gravedad, o vuelo si tiene alas y mantiene salto
     if (save[p.name].wings && p.inp.j && !p.on) p.vy = Math.max(FLY_UP, p.vy - FLY_ACC);
     else p.vy += GRAV;
     let ny = p.y + p.vy;
@@ -786,13 +838,11 @@ function gameTick(now) {
     if (p.cd > 0) p.cd--;
     if (p.ccd > 0) p.ccd--;
     if (p.spd > 0) p.spd--;
-    // recoger objetos del suelo
     if (p.y > GROUND - 120) {
       pu = pu.filter(u => !(Math.abs(u.x - p.x) < 26 && pickup(p, u, now)));
     }
   }
 
-  // gato: dispara bolitas al jugador vivo mas cercano
   for (const p of players.values()) {
     if (levelOf(save[p.name].xp) < CAT_LEVEL || p.ccd > 0) continue;
     const cx = p.x - p.dir * 4, cy = p.y - 36;
@@ -822,13 +872,11 @@ function gameTick(now) {
     return true;
   });
 
-  // power-ups: aparece uno cada cierto tiempo (sin contar la caja)
   if (now >= puAt) {
     puAt = now + PU_EVERY;
     if (pu.filter(u => u.t !== 'box').length < MAX_PU)
       pu.push({ x: 60 + Math.random() * (W - 120), t: PU_TYPES[Math.floor(Math.random() * PU_TYPES.length)] });
   }
-  // caja de alas: una cada 3 minutos, dura 60 segundos
   pu = pu.filter(u => u.t !== 'box' || now < u.exp);
   if (now >= boxAt) {
     boxAt = now + BOX_EVERY;
