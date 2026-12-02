@@ -139,6 +139,33 @@ function drawRock(c, x, y, r, a, gold) {
   c.restore();
 }
 
+/* ---------- Gato y bolita de raton ---------- */
+function drawCat(x, y, dir, fl) {
+  // x, y = punto del hombro donde se sienta el gato
+  const o = fl ? '#fff' : '#f0a04b', d = fl ? '#fff' : '#b8702a';
+  ctx.lineCap = 'round';
+  // cola
+  ctx.strokeStyle = o; ctx.lineWidth = 2.2; ctx.beginPath();
+  ctx.moveTo(x - dir * 4, y); ctx.quadraticCurveTo(x - dir * 12, y - 2, x - dir * 10, y - 9); ctx.stroke();
+  // cuerpo
+  ctx.fillStyle = o; ctx.strokeStyle = d; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.ellipse(x, y - 2, 5.5, 3.6, 0, 0, 7); ctx.fill(); ctx.stroke();
+  // cabeza
+  ctx.beginPath(); ctx.arc(x + dir * 4, y - 6, 3.8, 0, 7); ctx.fill(); ctx.stroke();
+  // orejas
+  ctx.beginPath(); ctx.moveTo(x + dir * 2, y - 9); ctx.lineTo(x + dir * 3, y - 13); ctx.lineTo(x + dir * 5, y - 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x + dir * 5, y - 9); ctx.lineTo(x + dir * 7, y - 13); ctx.lineTo(x + dir * 7.5, y - 8); ctx.closePath(); ctx.fill(); ctx.stroke();
+  // ojo
+  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(x + dir * 5.5, y - 6.5, .9, 0, 7); ctx.fill();
+}
+function drawMouse(x, y, a) {
+  // bolita de raton: cuerpo gris y cola rosa, orientada segun el disparo
+  ctx.fillStyle = '#9aa0a6'; ctx.strokeStyle = '#4a4f55'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = '#e88aa0'; ctx.lineWidth = 1.2; ctx.beginPath();
+  ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(a) * 6, y - Math.sin(a) * 6); ctx.stroke();
+}
+
 /* ---------- Fondo (se dibuja una vez) ---------- */
 const bg = document.createElement('canvas'); bg.width = 1600; bg.height = 900;
 (() => {
@@ -218,6 +245,7 @@ function onEv(e) {
   else if (e.t === 'ko') { burst(e.x, e.y, 30, ['#ffd23f', '#ff4d4d', '#fff'], 8, 36, .25, 4); ring(e.x, e.y, '#ff4d4d'); shake = 12; }
   else if (e.t === 'ground') burst(e.x, e.y, 7, ['#a37c4b', '#c9a26b', '#7a5a33'], 3, 20, .1, 3);
   else if (e.t === 'jump') burst(e.x, e.y, 6, ['#c9a26b', '#e8d3a9'], 2, 16, .05, 3);
+  else if (e.t === 'mshot') burst(e.x, e.y, 3, ['#e88aa0', '#9aa0a6'], 1.5, 10, .02, 2);
 }
 
 /* ---------- Personita ---------- */
@@ -245,6 +273,8 @@ function fig(d, p, mine, now) {
   ctx.beginPath(); ctx.arc(x, y - 44, 9, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(x + 3.5 * dir, y - 45, 1.5, 0, 7); ctx.fill();
   ctx.strokeStyle = '#7a4a2a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x + 3 * dir, y - 42, 2.5, .2, 2.4); ctx.stroke();
+  // gato en el hombro (desde nivel 3)
+  if (p.level >= 3) drawCat(x - dir * 4, shY + 1, dir, fl);
   // objeto en la cabeza
   if (p.hat) { ctx.save(); ctx.translate(x, y - 53); ctx.scale(dir, 1); drawItem(ctx, p.hat, 0, 0); ctx.restore(); }
   // brazo que lanza
@@ -278,7 +308,7 @@ let name = '';
 try { name = localStorage.getItem('name') || ''; } catch {}
 if (!name) { name = prompt('Tu nombre:') || 'Anon'; try { localStorage.setItem('name', name); } catch {} }
 const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
-let me = null, state = { players: [], rocks: [], ev: [] };
+let me = null, state = { players: [], rocks: [], mice: [], ev: [] };
 const inp = { l: false, r: false, j: false };
 
 function renderMe() {
@@ -319,12 +349,20 @@ ws.onmessage = e => {
   const m = JSON.parse(e.data);
   if (m.type === 'world') { W = m.W; H = m.H; GROUND = m.GROUND; structs = m.structs; }
   else if (m.type === 'me') {
+    const prevLevel = me ? me.level : 1;
     me = m; renderMe();
     if (m.up) {
       const msg = document.getElementById('msg');
-      msg.textContent = 'Nivel ' + m.level + (m.level >= 12 ? ' MAX' : '') + (m.got ? ' · Halo de ángel desbloqueado' : ''); msg.style.opacity = 1;
+      msg.textContent = 'Nivel ' + m.level + (m.level >= 12 ? ' MAX' : '') + (m.got ? ' · Halo de ángel desbloqueado' : '') + (m.level === 3 && prevLevel < 3 ? ' · Gato desbloqueado' : '');
+      msg.style.opacity = 1;
       setTimeout(() => msg.style.opacity = 0, 2500);
       const d = pm[me.id]; if (d) { burst(d.x, d.y - 30, 30, ['#ffd23f', '#fff', '#bc8cff'], 7, 40, .1, 3.5); ring(d.x, d.y - 30, '#ffd23f'); }
+    }
+    if (m.reset) {
+      const msg = document.getElementById('msg');
+      msg.textContent = 'Te vencieron. Nivel reiniciado';
+      msg.style.opacity = 1;
+      setTimeout(() => msg.style.opacity = 0, 2500);
     }
   } else if (m.type === 'state') {
     state = m; m.ev.forEach(onEv);
@@ -353,7 +391,7 @@ cv.addEventListener('pointerdown', e => {
   ws.send(JSON.stringify({ type: 'throw', dx: tx - mp.x, dy: ty - (mp.y - 30) }));
 });
 
-/* ---------- Prediccion de tu personita: se mueve al instante en el movil ---------- */
+/* ---------- Prediccion de tu personita ---------- */
 const pred = { x: null, y: null };
 let lastNow = performance.now();
 function stepPred(now) {
@@ -424,6 +462,7 @@ function draw(now) {
     if (P.length < PMAX) P.push({ k: 'd', x: r.x, y: r.y, vx: 0, vy: 0, l: 12, m: 12, s: 3, c: r.g ? '#ffd23f' : '#bbb', g: 0 });
     drawRock(ctx, r.x, r.y, 6, r.x * .08, r.g);
   }
+  for (const m of state.mice || []) drawMouse(m.x, m.y, m.a);
   for (let i = P.length - 1; i >= 0; i--) {
     const p = P[i]; p.x += p.vx; p.y += p.vy; p.vy += p.g; p.l--;
     if (p.l <= 0) { P.splice(i, 1); continue; }
@@ -460,6 +499,10 @@ const ITEMS = {
 };
 const KNOWN = new Set(Object.values(ITEMS).flat());
 const HALO_LEVEL = 2;   // nivel en el que se desbloquea el halo
+const CAT_LEVEL = 3;    // nivel en el que aparece el gato
+const CAT_CD = 7;       // ticks entre disparos del gato (la mitad que la roca: x2 cadencia)
+const MOUSE_DMG = 10;   // la mitad de la roca
+const MOUSE_RANGE = 700;
 function rollItem() {
   const r = Math.random();
   const l = ITEMS[r < 0.6 ? 'comun' : r < 0.9 ? 'raro' : 'absurdo'];
@@ -509,7 +552,7 @@ const server = http.createServer((req, res) => {
 });
 const wss = new WebSocketServer({ server });
 
-let nextId = 1, ev = [], rocks = [];
+let nextId = 1, ev = [], rocks = [], mice = [];
 const players = new Map();
 
 function spawn(p) {
@@ -520,9 +563,9 @@ function spawn(p) {
   }
   p.x = x; p.y = GROUND; p.vx = p.vy = 0; p.on = true; p.hp = maxHpOf(p);
 }
-function profile(p) {
+function profile(p, extra = {}) {
   const s = save[p.name];
-  return { type: 'me', id: p.id, xp: s.xp, level: levelOf(s.xp), items: s.items, equip: s.equip };
+  return { type: 'me', id: p.id, xp: s.xp, level: levelOf(s.xp), items: s.items, equip: s.equip, ...extra };
 }
 function addXp(p, n) {
   const s = save[p.name], old = levelOf(s.xp);
@@ -530,12 +573,25 @@ function addXp(p, n) {
   let got = false;
   if (levelOf(s.xp) >= HALO_LEVEL && !s.items.includes('aureola')) { s.items.push('aureola'); s.equip = 'aureola'; got = true; }
   dirty = true;
-  if (levelOf(s.xp) > old) { p.hp = maxHpOf(p); p.ws.send(JSON.stringify({ ...profile(p), up: true, got })); }
+  if (levelOf(s.xp) > old) { p.hp = maxHpOf(p); p.ws.send(JSON.stringify(profile(p, { up: true, got }))); }
   else p.ws.send(JSON.stringify(profile(p)));
+}
+// Golpe a un jugador. Si muere, su nivel vuelve a 1 (la XP se pone a 0).
+function hurt(p, dmg, o, ex, ey) {
+  p.hp -= dmg;
+  ev.push({ t: 'hit', id: p.id, x: ex, y: ey, d: dmg });
+  if (o) addXp(o, dmg >= 20 ? 5 : 2);
+  if (p.hp <= 0) {
+    ev.push({ t: 'ko', x: p.x, y: p.y - 30 });
+    if (o) addXp(o, 25);
+    save[p.name].xp = 0; dirty = true;
+    spawn(p);
+    p.ws.send(JSON.stringify(profile(p, { reset: true })));
+  }
 }
 
 wss.on('connection', ws => {
-  const p = { id: nextId++, ws, name: null, inp: {}, dir: 1, cd: 0, on: true };
+  const p = { id: nextId++, ws, name: null, inp: {}, dir: 1, cd: 0, ccd: 0, on: true };
   ws.on('message', raw => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.type === 'join' && !p.name) {
@@ -596,7 +652,39 @@ setInterval(() => {
     }
     p.y = ny;
     if (p.cd > 0) p.cd--;
+    if (p.ccd > 0) p.ccd--;
   }
+
+  // gato: dispara bolitas de raton automaticamente al jugador vivo mas cercano
+  for (const p of players.values()) {
+    if (levelOf(save[p.name].xp) < CAT_LEVEL || p.ccd > 0) continue;
+    const cx = p.x - p.dir * 4, cy = p.y - 36;
+    let t = null, bd = MOUSE_RANGE;
+    for (const q of players.values()) {
+      if (q === p) continue;
+      const d = Math.hypot(q.x - cx, (q.y - 30) - cy);
+      if (d < bd) { bd = d; t = q; }
+    }
+    if (!t) continue;
+    const a = Math.atan2((t.y - 30) - cy, t.x - cx), sp = 14;
+    mice.push({ x: cx, y: cy, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, owner: p.id, life: 90 });
+    p.ccd = CAT_CD;
+  }
+
+  // bolitas de raton: avanzan y golpean
+  mice = mice.filter(m => {
+    m.x += m.vx; m.y += m.vy; m.life--;
+    if (m.life <= 0 || m.x < 0 || m.x > W || m.y > GROUND) return false;
+    if (SOLIDS.some(s => m.x > s.x && m.x < s.x + s.w && m.y > s.y && m.y < s.y + s.h)) return false;
+    for (const p of players.values()) {
+      if (p.id === m.owner) continue;
+      if (Math.abs(m.x - p.x) < 14 && m.y > p.y - 55 && m.y < p.y) {
+        hurt(p, MOUSE_DMG, players.get(m.owner), m.x, m.y);
+        return false;
+      }
+    }
+    return true;
+  });
 
   rocks = rocks.filter(r => {
     const k = r.k || 1; r.vy += RGRAV * k;
@@ -608,11 +696,7 @@ setInterval(() => {
       for (const p of players.values()) {
         if (p.id === r.owner) continue;
         if (Math.abs(r.x - p.x) < 14 && r.y > p.y - 55 && r.y < p.y) {
-          p.hp -= 20;
-          ev.push({ t: 'hit', id: p.id, x: r.x, y: r.y, d: 20 });
-          const o = players.get(r.owner);
-          if (o) addXp(o, 5);
-          if (p.hp <= 0) { ev.push({ t: 'ko', x: p.x, y: p.y - 30 }); if (o) addXp(o, 25); spawn(p); }
+          hurt(p, 20, players.get(r.owner), r.x, r.y);
           return false;
         }
       }
@@ -627,6 +711,7 @@ setInterval(() => {
       level: levelOf(save[p.name].xp), hat: save[p.name].equip || '',
     })),
     rocks: rocks.map(r => ({ x: r.x, y: r.y, g: r.k > 1 ? 1 : 0 })),
+    mice: mice.map(m => ({ x: m.x, y: m.y, a: Math.atan2(m.vy, m.vx) })),
   });
   ev = [];
   for (const p of players.values()) if (p.ws.readyState === 1) p.ws.send(state);
