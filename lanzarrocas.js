@@ -121,14 +121,59 @@ function tone(f, d, type, vol, slide) {
   g.gain.setValueAtTime(vol || 0.05, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
   o.connect(g); g.connect(c.destination); o.start(t); o.stop(t + d + 0.02);
 }
+// Ruido filtrado: sirve para estampidos, chasquidos y ecos
+let NB = null;
+function noiseBuf() {
+  const c = ac(); if (!c) return null;
+  if (!NB) {
+    NB = c.createBuffer(1, c.sampleRate, c.sampleRate);
+    const d = NB.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  return NB;
+}
+function noise(d, vol, f0, f1, ftype) {
+  if (!sndOn) return;
+  const c = ac(); if (!c) return;
+  const b = noiseBuf(); if (!b) return;
+  const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime;
+  s.buffer = b; fl.type = ftype || 'lowpass';
+  fl.frequency.setValueAtTime(f0, t);
+  fl.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  s.connect(fl); fl.connect(g); g.connect(c.destination);
+  s.start(t, Math.random() * 0.4); s.stop(t + d + 0.02);
+}
+let lastMachine = 0;
 const SFX = {
-  pistol: () => tone(880, .08, 'square', .04, -300),
-  machine: () => tone(600, .04, 'square', .03, -200),
-  shotgun: () => tone(180, .2, 'sawtooth', .08, -120),
-  sniper: () => tone(1200, .3, 'sawtooth', .07, -900),
+  pistol: () => {
+    noise(.1, .16, 6000, 600, 'lowpass');
+    tone(170, .1, 'sine', .12, -110);
+    tone(1900, .04, 'square', .02, -1300);
+  },
+  machine: () => {
+    const n = performance.now();
+    if (n - lastMachine < 35) return;
+    lastMachine = n;
+    noise(.05, .09, 4500, 700, 'lowpass');
+    tone(130, .05, 'square', .035, -70);
+  },
+  shotgun: () => {
+    noise(.35, .28, 3500, 140, 'lowpass');
+    tone(95, .3, 'sawtooth', .13, -55);
+    tone(60, .35, 'sine', .15, -25);
+    setTimeout(() => tone(320, .03, 'square', .03, -150), 300);
+    setTimeout(() => tone(420, .03, 'square', .03, -200), 400);
+  },
+  sniper: () => {
+    noise(.5, .32, 7000, 180, 'lowpass');
+    tone(1500, .15, 'sawtooth', .06, -1200);
+    tone(75, .45, 'sine', .2, -35);
+    setTimeout(() => noise(.45, .07, 1600, 180, 'lowpass'), 150);
+  },
   rock: () => tone(300, .08, 'triangle', .05),
-  hit: () => tone(220, .12, 'triangle', .08, -100),
-  ko: () => tone(330, .5, 'square', .08, -250),
+  hit: () => { noise(.07, .1, 2500, 400, 'lowpass'); tone(220, .12, 'triangle', .08, -100); },
+  ko: () => { noise(.3, .12, 2000, 200, 'lowpass'); tone(330, .5, 'square', .08, -250); },
   jump: () => tone(400, .1, 'sine', .04, 200),
   pickup: () => tone(660, .15, 'sine', .07, 400),
   block: () => tone(1000, .1, 'triangle', .06, -500),
@@ -373,7 +418,7 @@ function cloud(x, y, s) {
 
 /* ---------- Particulas y efectos ---------- */
 const P = []; let shake = 0;
-const PMAX = 300;
+const PMAX = 400;
 const tracers = [];
 function burst(x, y, n, cols, sp, life, g = .15, size = 3) {
   for (let i = 0; i < n; i++) {
@@ -382,16 +427,57 @@ function burst(x, y, n, cols, sp, life, g = .15, size = 3) {
     P.push({ k: 'd', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - sp * .3, l: life * (.6 + Math.random() * .6), m: life, s: size * (.5 + Math.random()), c: cols[i % cols.length], g });
   }
 }
+// chispas que salen en una direccion (para el fogonazo)
+function sparks(x, y, a, n, sp, spread, cols, life) {
+  for (let i = 0; i < n; i++) {
+    if (P.length >= PMAX) return;
+    const aa = a + (Math.random() - .5) * spread, v = sp * (.4 + Math.random() * .6);
+    P.push({ k: 'd', x, y, vx: Math.cos(aa) * v, vy: Math.sin(aa) * v, l: life, m: life, s: 2, c: cols[i % cols.length], g: .05 });
+  }
+}
+// casquillo que sale disparado hacia atras y arriba
+function casing(x, y, a, col, size) {
+  if (P.length >= PMAX) return;
+  const back = a + Math.PI + (Math.random() - .5) * 1.2;
+  P.push({ k: 'd', x, y, vx: Math.cos(back) * 2 + (Math.random() - .5), vy: -2.5 - Math.random() * 1.5, l: 28, m: 28, s: size, c: col, g: .3 });
+}
 const textFx = (x, y, t, c) => { if (P.length < PMAX) P.push({ k: 't', x, y, vx: 0, vy: -1.2, l: 50, m: 50, t, c, g: 0 }); };
 const ring = (x, y, c) => { if (P.length < PMAX) P.push({ k: 'r', x, y, vx: 0, vy: 0, l: 30, m: 30, c, g: 0 }); };
+const flashFx = (x, y, s, c) => { if (P.length < PMAX) P.push({ k: 'f', x, y, vx: 0, vy: 0, l: 5, m: 5, s, c, g: 0 }); };
+
+// Efectos por arma: fogonazo, chispas, casquillos y temblor de pantalla (solo el tuyo)
+const WFX = {
+  pistol:  { fl: 9,  n: 4,  sp: 6,  sh: 0,  spread: 0.5, cas: '#d4a017', cs: 2 },
+  machine: { fl: 7,  n: 2,  sp: 5,  sh: 0,  spread: 0.6, cas: '#d4a017', cs: 1.6 },
+  shotgun: { fl: 17, n: 10, sp: 9,  sh: 6,  spread: 0.9, cas: '#c1121f', cs: 3 },
+  sniper:  { fl: 14, n: 8,  sp: 11, sh: 9,  spread: 0.3, cas: '#d4a017', cs: 2.6 },
+};
+// Color y grosor del rastro de cada bala
+const TC = { pistol: '#fff3b0', machine: '#ffd9a0', shotgun: '#ffb86b', sniper: '#aee2ff' };
+const TW = { pistol: 2, machine: 1.6, shotgun: 1.2, sniper: 3 };
 
 const pm = {};
 function onEv(e) {
   if (e.t === 'shot') {
-    burst(e.x, e.y, 4, ['#fff', '#ffd23f'], 2, 10, .02, 2.5);
+    const fx = WFX[e.w];
+    if (fx) {
+      const a = typeof e.a === 'number' ? e.a : 0;
+      const mx = e.x + Math.cos(a) * 4, my = e.y + Math.sin(a) * 4;
+      flashFx(mx, my, fx.fl, '#fff3b0');
+      flashFx(mx, my, fx.fl * .55, '#ffffff');
+      sparks(mx, my, a, fx.n, fx.sp, fx.spread, ['#fff', '#ffd23f', '#ff9f1c'], 10);
+      if (fx.cs) casing(e.x, e.y, a, fx.cas, fx.cs);
+      if (fx.sh && me && e.id === me.id) shake = Math.max(shake, fx.sh);
+    } else {
+      burst(e.x, e.y, 4, ['#fff', '#ffd23f'], 2, 10, .02, 2.5);
+    }
     (SFX[e.w] || SFX.rock)();
   }
-  else if (e.t === 'tracer') { tracers.push({ x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, l: 8 }); }
+  else if (e.t === 'tracer') {
+    const life = e.w === 'sniper' ? 14 : 8;
+    tracers.push({ x1: e.x1, y1: e.y1, x2: e.x2, y2: e.y2, l: life, m: life, c: TC[e.w] || '#fff3b0', w: TW[e.w] || 2 });
+    burst(e.x2, e.y2, 3, ['#ffd23f', '#cccccc'], 2.5, 10, .1, 2);
+  }
   else if (e.t === 'hit') { const d = pm[e.id]; if (d) d.flash = 8; burst(e.x, e.y, 14, ['#ff4d4d', '#ffa94d', '#fff'], 5, 24, .2, 3); burst(e.x, e.y, 6, ['#9a9a9a', '#777'], 2.5, 22, .05, 4); textFx(e.x, e.y - 20, '-' + Math.round(e.d), '#ff4d4d'); shake = Math.max(shake, 5); SFX.hit(); }
   else if (e.t === 'block') { burst(e.x, e.y, 16, ['#58a6ff', '#e6f2ff'], 4, 22, .05, 3); ring(e.x, e.y, '#58a6ff'); SFX.block(); }
   else if (e.t === 'ko') { burst(e.x, e.y, 30, ['#ffd23f', '#ff4d4d', '#fff'], 8, 36, .25, 4); ring(e.x, e.y, '#ff4d4d'); shake = 12; SFX.ko(); }
@@ -447,9 +533,6 @@ function fig(d, p, mine, now) {
   const hpt = Math.max(0, Math.ceil(p.hp)) + '/' + (p.maxHp || 100);
   ctx.strokeText(hpt, x, y - 68); ctx.fillStyle = '#fff'; ctx.fillText(hpt, x, y - 68);
   if (mine) {
-    const mag = WMAG[p.wep] || 1, am = p.ammo == null ? mag : p.ammo;
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - 19, y - 62, 38, 4);
-    ctx.fillStyle = '#58a6ff'; ctx.fillRect(x - 19, y - 62, 38 * Math.min(1, am / mag), 4);
     ctx.fillStyle = '#ffd23f'; ctx.beginPath(); ctx.moveTo(x - 5, y - 110); ctx.lineTo(x + 5, y - 110); ctx.lineTo(x, y - 103); ctx.closePath(); ctx.fill();
   }
 }
@@ -556,7 +639,7 @@ function updateHUD() {
   const mp = me && state.players.find(p => p.id === me.id);
   if (!mp) return;
   const w = mp.wep || 'pistol';
-  let t = 'Arma: ' + WNAME[w] + '  ' + (mp.ammo == null ? WMAG[w] : mp.ammo) + '/' + WMAG[w];
+  let t = 'Arma: ' + WNAME[w] + '  ∞';
   if (mp.rock) t += '  ·  ROCAS ' + mp.rockS + 's';
   if (mp.spd) t += '  ·  VEL';
   if (mp.shield) t += '  ·  ESCUDO';
@@ -624,9 +707,9 @@ const keys = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'j' };
 addEventListener('keydown', e => { if (keys[e.key]) { inp[keys[e.key]] = true; sendInput(); } });
 addEventListener('keyup', e => { if (keys[e.key]) { inp[keys[e.key]] = false; sendInput(); } });
 
-/* ---------- Disparo: siempre hacia donde mira la personita ---------- */
+/* ---------- Disparo: el servidor corrige la puntería (aimbot) ---------- */
 // La direccion horizontal es la de la personita (como la roca). El dedo solo inclina
-// el tiro hacia arriba o abajo segun este mas alto o mas bajo que ella.
+// el tiro hacia arriba o abajo. Si hay un enemigo cerca, el servidor apunta solo.
 let firing = false, fireId = null, ptr = null;
 function faceDir() {
   if (inp.r && !inp.l) return 1;
@@ -656,7 +739,7 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => { if (firing && e.pointerId === fireId) ptr = { clientX: e.clientX, clientY: e.clientY }; });
 ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, e => { if (e.pointerId === fireId) firing = false; }));
-setInterval(() => { if (firing) sendFire(); }, 50);
+setInterval(() => { if (firing) sendFire(); }, 33);
 
 /* ---------- Prediccion de tu personita ---------- */
 const pred = { x: null, y: null };
@@ -667,7 +750,7 @@ function stepPred(now) {
   const mp = state.players.find(p => p.id === me.id);
   if (!mp) return;
   if (pred.x === null) { pred.x = mp.x; pred.y = mp.y; return; }
-  const vx = ((inp.r ? 4 : 0) - (inp.l ? 4 : 0)) * dt * (mp.spd ? 1.6 : 1);
+  const vx = ((inp.r ? 5 : 0) - (inp.l ? 5 : 0)) * dt * (mp.spd ? 1.6 : 1);
   pred.x = Math.max(10, Math.min(W - 10, pred.x + vx));
   const diff = mp.x - pred.x;
   pred.x += Math.abs(diff) > 60 ? diff : diff * 0.15;
@@ -734,7 +817,7 @@ function draw(now) {
   for (const m of state.mice || []) drawMouse(m.x, m.y, m.a);
   for (let i = tracers.length - 1; i >= 0; i--) {
     const tr = tracers[i];
-    ctx.globalAlpha = tr.l / 8; ctx.strokeStyle = '#fff3b0'; ctx.lineWidth = 2;
+    ctx.globalAlpha = tr.l / tr.m; ctx.strokeStyle = tr.c; ctx.lineWidth = tr.w;
     ctx.beginPath(); ctx.moveTo(tr.x1, tr.y1); ctx.lineTo(tr.x2, tr.y2); ctx.stroke();
     ctx.globalAlpha = 1;
     if (--tr.l <= 0) tracers.splice(i, 1);
@@ -744,6 +827,7 @@ function draw(now) {
     if (p.l <= 0) { P.splice(i, 1); continue; }
     const a = p.l / p.m; ctx.globalAlpha = a;
     if (p.k === 'd') { ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s * a + .5, 0, 7); ctx.fill(); }
+    else if (p.k === 'f') { ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s * (.5 + a * .5), 0, 7); ctx.fill(); }
     else if (p.k === 't') { ctx.fillStyle = p.c; ctx.font = 'bold 16px system-ui'; ctx.textAlign = 'center'; ctx.fillText(p.t, p.x, p.y); }
     else { ctx.strokeStyle = p.c; ctx.lineWidth = 3 * a; ctx.beginPath(); ctx.arc(p.x, p.y, (1 - a) * 50 + 5, 0, 7); ctx.stroke(); }
   }
@@ -763,8 +847,10 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const { WebSocketServer } = require('ws');
 
 const W = 1600, H = 900, GROUND = 800, GRAV = 0.5, RGRAV = 0.3, PH = 52;
-const ROUND_MS = 180000, INTER_MS = 8000, MAP_EVERY = 5, PU_EVERY = 10000, BOX_EVERY = 180000, BOX_LIFE = 60000;
+const ROUND_MS = 600000, INTER_MS = 8000, MAP_EVERY = 5, PU_EVERY = 10000, BOX_EVERY = 180000, BOX_LIFE = 60000;
 const FLY_UP = -3, FLY_ACC = 0.7, SPEED_TICKS = 300, ROCK_TICKS = 450, ROCK_CD = 9, MAX_PU = 4;
+const MOVE_SPEED = 5;      // velocidad de los jugadores (antes 4)
+const AIM_RANGE = 350;     // alcance del aimbot de las armas (el gato llega a 700)
 const SAVE = path.join(__dirname, 'save.json');
 let save = {};
 try { save = JSON.parse(fs.readFileSync(SAVE)); } catch (e) {}
@@ -777,12 +863,12 @@ const HALO_LEVEL = 2, CAT_LEVEL = 3, CAT_CD = 7, MOUSE_DMG = 1.33, MOUSE_RANGE =
 const MAX_LVL = 12, MAX_XP = 7200;
 const PU_TYPES = ['shield', 'rocks', 'heal', 'speed'];
 
-// Armas. cd en ticks (33 ms). regen: ticks para recuperar 1 bala. idle: ticks sin disparar para llenar el cargador (0 = no).
+// Armas. cd en ticks (33 ms). Municion ilimitada: mag/regen/idle ya no se usan para disparar.
 const WEAPONS = {
-  pistol:  { lvl: 1, cd: 15, mag: 6,  regen: 15, idle: 60, dmg: 10, range: 2000, pellets: 1, spread: 0 },
-  shotgun: { lvl: 4, cd: 30, mag: 2,  regen: 45, idle: 0,  dmg: 6,  range: 300,  pellets: 5, spread: 0.22 },
-  machine: { lvl: 6, cd: 5,  mag: 30, regen: 5,  idle: 90, dmg: 4,  range: 2000, pellets: 1, spread: 0.08 },
-  sniper:  { lvl: 9, cd: 60, mag: 1,  regen: 60, idle: 0,  dmg: 60, range: 2000, pellets: 1, spread: 0 }
+  pistol:  { lvl: 1, cd: 8,  mag: 6,  regen: 15, idle: 60, dmg: 5,  range: 2000, pellets: 1, spread: 0 },
+  shotgun: { lvl: 4, cd: 16, mag: 2,  regen: 45, idle: 0,  dmg: 3,  range: 300,  pellets: 5, spread: 0.22 },
+  machine: { lvl: 6, cd: 3,  mag: 30, regen: 5,  idle: 90, dmg: 2,  range: 2000, pellets: 1, spread: 0.08 },
+  sniper:  { lvl: 9, cd: 30, mag: 1,  regen: 60, idle: 0,  dmg: 30, range: 2000, pellets: 1, spread: 0 }
 };
 const WEP_IDS = Object.keys(WEAPONS);
 
@@ -914,28 +1000,44 @@ function traceShot(p, ang, w, ox, oy) {
     if (hit) { endX = x; endY = y; hurt(hit, w.dmg, p, x, y); break; }
   }
   if (endX === null) { endX = x; endY = y; }
-  ev.push({ t: 'tracer', x1: ox, y1: oy, x2: endX, y2: endY });
+  ev.push({ t: 'tracer', w: p.wep, x1: ox, y1: oy, x2: endX, y2: endY });
 }
 
 function makeRock(p, a, ox, oy) {
   rocks.push({ x: ox, y: oy, vx: Math.cos(a) * 12, vy: Math.sin(a) * 12, owner: p.id, k: save[p.name].equip === 'aureola' ? 2 : 1 });
 }
 
+// Aimbot: apunta al enemigo mas cercano dentro de AIM_RANGE. Si no hay nadie, deja la punteria normal.
+function autoAim(p, a) {
+  const cx = p.x, cy = p.y - 35;
+  let t = null, bd = AIM_RANGE;
+  for (const q of players.values()) {
+    if (q === p) continue;
+    const d = Math.hypot(q.x - cx, (q.y - 30) - cy);
+    if (d < bd) { bd = d; t = q; }
+  }
+  return t ? Math.atan2((t.y - 30) - cy, t.x - cx) : a;
+}
+
 function fire(p, a) {
   if (inter || p.cd > 0) return;
-  p.aimA = a;
-  p.dir = Math.cos(a) >= 0 ? 1 : -1;
-  const ox = p.x + Math.cos(a) * 10, oy = p.y - 35 + Math.sin(a) * 10;
   if (p.rockT > 0) {
+    p.aimA = a;
+    p.dir = Math.cos(a) >= 0 ? 1 : -1;
+    const rx = p.x + Math.cos(a) * 10, ry = p.y - 35 + Math.sin(a) * 10;
     p.cd = ROCK_CD; p.shootT = 10;
-    makeRock(p, a, ox, oy);
-    ev.push({ t: 'shot', w: 'rock', id: p.id, x: ox, y: oy });
+    makeRock(p, a, rx, ry);
+    ev.push({ t: 'shot', w: 'rock', id: p.id, x: rx, y: ry, a });
     return;
   }
   const w = WEAPONS[p.wep];
-  if (!w || levelOf(save[p.name].xp) < w.lvl || p.ammo[p.wep] <= 0) return;
-  p.ammo[p.wep]--; p.idle[p.wep] = 0; p.cd = w.cd; p.shootT = 10;
-  ev.push({ t: 'shot', w: p.wep, id: p.id, x: ox, y: oy });
+  if (!w || levelOf(save[p.name].xp) < w.lvl) return;
+  a = autoAim(p, a);
+  p.aimA = a;
+  p.dir = Math.cos(a) >= 0 ? 1 : -1;
+  const ox = p.x + Math.cos(a) * 10, oy = p.y - 35 + Math.sin(a) * 10;
+  p.cd = w.cd; p.shootT = 10;   // municion ilimitada: no se gasta nada
+  ev.push({ t: 'shot', w: p.wep, id: p.id, x: ox, y: oy, a });
   for (let i = 0; i < w.pellets; i++) {
     let ang = a;
     if (w.pellets > 1) ang = a + (i - (w.pellets - 1) / 2) * (w.spread * 2 / (w.pellets - 1));
@@ -1018,7 +1120,7 @@ function gameTick(now) {
 
   for (const p of players.values()) {
     const sp = p.spd ? 1.6 : 1;
-    const vx = ((p.inp.r ? 4 : 0) - (p.inp.l ? 4 : 0)) * sp;
+    const vx = ((p.inp.r ? MOVE_SPEED : 0) - (p.inp.l ? MOVE_SPEED : 0)) * sp;
     if (vx) p.dir = Math.sign(vx);
     if (p.jreq) {
       p.jreq = false;
@@ -1058,7 +1160,7 @@ function gameTick(now) {
     if (p.rockT > 0) p.rockT--;
     if (p.shootT > 0) p.shootT--;
 
-    // recarga automatica de cada arma
+    // recarga automatica de cada arma (con municion ilimitada siempre queda llena)
     for (const w of WEP_IDS) {
       const ws2 = WEAPONS[w];
       if (p.ammo[w] < ws2.mag) {
