@@ -65,7 +65,7 @@ const NAMES = { gorra: 'Gorra', copa: 'Copa', lazo: 'Lazo', corona: 'Corona', ca
 const RAR = { gorra: 'común', copa: 'común', lazo: 'común', corona: 'raro', casco: 'raro', aureola: 'raro', banana: 'absurdo', pez: 'absurdo', queso: 'absurdo', pato: 'absurdo', papa: 'absurdo', banera: 'absurdo' };
 const RCOL = { 'común': '#8b949e', raro: '#58a6ff', absurdo: '#d946ef' };
 
-/* ---------- Objetos dibujados por código (origen = parte alta de la cabeza) ---------- */
+/* ---------- Objetos dibujados por código ---------- */
 function drawItem(c, id, x, y) {
   c.save(); c.translate(x, y); c.lineJoin = 'round'; c.lineCap = 'round'; c.lineWidth = 1.5; c.strokeStyle = 'rgba(0,0,0,.55)';
   const ell = (a, b, rx, ry, rot = 0) => { c.beginPath(); c.ellipse(a, b, rx, ry, rot, 0, 7); };
@@ -127,7 +127,7 @@ function drawItem(c, id, x, y) {
   c.restore();
 }
 
-/* ---------- Roca (color plano: mas rapido que degradado en cada frame) ---------- */
+/* ---------- Roca ---------- */
 const RJ = [1, .82, 1.08, .9, 1.1, .8, .98];
 function drawRock(c, x, y, r, a, gold) {
   c.save(); c.translate(x, y); c.rotate(a);
@@ -197,7 +197,7 @@ function cloud(x, y, s) {
   [[0, 0, 18], [16, -8, 22], [36, 0, 18], [18, 4, 20]].forEach(([a, b, r]) => { ctx.beginPath(); ctx.arc(x + a * s, y + b * s, r * s, 0, 7); ctx.fill(); });
 }
 
-/* ---------- Partículas y efectos (con límite) ---------- */
+/* ---------- Particulas y efectos (con limite) ---------- */
 const P = []; let shake = 0;
 const PMAX = 300;
 function burst(x, y, n, cols, sp, life, g = .15, size = 3) {
@@ -223,7 +223,7 @@ function onEv(e) {
 /* ---------- Personita ---------- */
 function fig(d, p, mine, now) {
   const x = d.x, y = d.y, dir = p.dir, hue = (p.id * 67) % 360, fl = d.flash > 0 && (d.flash & 1);
-  const col = fl ? '#fff' : `hsl(${hue},65%,52%)`, dk = fl ? '#fff' : `hsl(${hue},60%,30%)`;
+  const col = fl ? '#fff' : 'hsl(' + hue + ',65%,52%)', dk = fl ? '#fff' : 'hsl(' + hue + ',60%,30%)';
   const air = !p.on, ph = d.phase;
   ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.beginPath(); ctx.ellipse(x, y + 3, 14, 4, 0, 0, 7); ctx.fill();
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -235,7 +235,7 @@ function fig(d, p, mine, now) {
   limb(x, hipY, f2[0], f2[1], 5, dk); limb(x, hipY, f1[0], f1[1], 5, col);
   ctx.fillStyle = fl ? '#fff' : '#222';
   [f2, f1].forEach(f => { ctx.beginPath(); ctx.ellipse(f[0] + 3 * dir, f[1] + 1, 5, 2.6, 0, 0, 7); ctx.fill(); });
-  // brazo de atrás
+  // brazo de atras
   const bAng = air ? Math.PI / 2 - dir * 1 : Math.PI / 2 - Math.sin(ph) * .7;
   limb(x, shY, x + Math.cos(bAng) * 14, shY + Math.sin(bAng) * 14, 4, dk);
   // torso
@@ -262,8 +262,7 @@ function fig(d, p, mine, now) {
   if (hold) drawRock(ctx, hx + dir * 3, hy, 4, 0, p.hat === 'aureola');
   // nombre y vida
   ctx.textAlign = 'center'; ctx.font = 'bold 11px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.55)';
-  const label = `${p.name}  Nv ${p.level}`;
-  const lb = p.level >= 12 ? p.name + '  Nv MAX' : label;
+  const lb = p.level >= 12 ? p.name + '  Nv MAX' : p.name + '  Nv ' + p.level;
   ctx.strokeText(lb, x, y - 83); ctx.fillStyle = '#fff'; ctx.fillText(lb, x, y - 83);
   ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - 19, y - 79, 38, 6);
   ctx.fillStyle = p.hp > .5 * (p.maxHp || 100) ? '#3fb950' : p.hp > .25 * (p.maxHp || 100) ? '#d29922' : '#f85149';
@@ -295,8 +294,8 @@ function renderMe() {
 }
 function renderMe0() {
   const L = me.level, a = 50 * (L - 1) ** 2, b = 50 * L * L;
-  document.getElementById('who').textContent = `${name} · Nivel ${L}`;
-  document.getElementById('xptxt').textContent = `XP ${me.xp} / ${b}`;
+  document.getElementById('who').textContent = name + ' · Nivel ' + L;
+  document.getElementById('xptxt').textContent = 'XP ' + me.xp + ' / ' + b;
   document.getElementById('xpf').style.width = Math.max(0, Math.min(100, (me.xp - a) / (b - a) * 100)) + '%';
   const inv = document.getElementById('inv'); inv.innerHTML = '';
   const cnt = {}; me.items.forEach(i => cnt[i] = (cnt[i] || 0) + 1);
@@ -311,7 +310,7 @@ function renderMe0() {
     inv.appendChild(c);
   });
   document.getElementById('eqinfo').textContent = me.equip
-    ? `Equipado: ${NAMES[me.equip]} (${RAR[me.equip]}). Toca la pantalla para lanzar; toca un objeto para equiparlo.`
+    ? 'Equipado: ' + NAMES[me.equip] + ' (' + RAR[me.equip] + '). Toca la pantalla para lanzar; toca un objeto para equiparlo.'
     : 'Sube de nivel para desbloquear objetos. Toca la pantalla para lanzar una roca.';
 }
 ws.onopen = () => ws.send(JSON.stringify({ type: 'join', name }));
@@ -366,7 +365,7 @@ function stepPred(now) {
   const vx = ((inp.r ? 4 : 0) - (inp.l ? 4 : 0)) * dt;
   pred.x = Math.max(10, Math.min(W - 10, pred.x + vx));
   const diff = mp.x - pred.x;
-  pred.x += Math.abs(diff) > 60 ? diff : diff * 0.15;   // el servidor corrige suavemente
+  pred.x += Math.abs(diff) > 60 ? diff : diff * 0.15;
   pred.y += (mp.y - pred.y) * 0.5;
 }
 
