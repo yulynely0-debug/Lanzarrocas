@@ -31,7 +31,11 @@ const HTML = `<!DOCTYPE html>
   #zc b { font-size: 20px; letter-spacing: 0; }
   #zm { position: absolute; top: -9px; left: 50%; margin-left: -7px; border-left: 7px solid transparent; border-right: 7px solid transparent; border-top: 10px solid #ffd23f; pointer-events: none; }
   #msg { position: fixed; top: 30%; width: 100%; text-align: center; font-size: 22px; font-weight: bold; color: #ffd23f; text-shadow: 0 2px 6px #000; pointer-events: none; opacity: 0; transition: opacity .4s; }
-  /*zfix*/
+  #kf { position: fixed; top: 12px; right: 10px; font-size: 12px; color: #e6edf3; text-shadow: 0 1px 3px #000; pointer-events: none; opacity: 0; transition: opacity .4s; }
+  #board { position: fixed; inset: 0; background: rgba(13,17,23,.93); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 9; font-size: 15px; }
+  #board table { border-collapse: collapse; margin-top: 12px; min-width: 240px; }
+  #board td { padding: 5px 12px; border-bottom: 1px solid #30363d; }
+  #board .big { font-size: 20px; font-weight: bold; }
   #zwrap { position: fixed; left: 0; right: 0; bottom: 14px; padding: 0; display: flex; justify-content: center; pointer-events: none; z-index: 5; }
   #zw { width: 96px; height: 96px; pointer-events: auto; box-shadow: 0 0 0 2px #2d333b; }
   #zr::before { top: 5px; width: 9px; height: 9px; margin-left: -4.5px; }
@@ -47,6 +51,8 @@ const HTML = `<!DOCTYPE html>
 </div>
 <canvas id="c" width="800" height="450"></canvas>
 <div id="msg"></div>
+<div id="kf"></div>
+<div id="board"></div>
 <div id="btns">
   <div class="g">
     <button id="bl"><svg viewBox="0 0 24 24"><polygon points="16,4 6,12 16,20"/></svg></button>
@@ -65,7 +71,10 @@ const NAMES = { gorra: 'Gorra', copa: 'Copa', lazo: 'Lazo', corona: 'Corona', ca
 const RAR = { gorra: 'común', copa: 'común', lazo: 'común', corona: 'raro', casco: 'raro', aureola: 'raro', banana: 'absurdo', pez: 'absurdo', queso: 'absurdo', pato: 'absurdo', papa: 'absurdo', banera: 'absurdo' };
 const RCOL = { 'común': '#8b949e', raro: '#58a6ff', absurdo: '#d946ef' };
 
-/* ---------- Objetos dibujados por código ---------- */
+function esc(s) { return String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]); }
+function fmt(s) { s = Math.max(0, s | 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+
+/* ---------- Objetos dibujados por codigo ---------- */
 function drawItem(c, id, x, y) {
   c.save(); c.translate(x, y); c.lineJoin = 'round'; c.lineCap = 'round'; c.lineWidth = 1.5; c.strokeStyle = 'rgba(0,0,0,.55)';
   const ell = (a, b, rx, ry, rot = 0) => { c.beginPath(); c.ellipse(a, b, rx, ry, rot, 0, 7); };
@@ -141,29 +150,68 @@ function drawRock(c, x, y, r, a, gold) {
 
 /* ---------- Gato y bolita de raton ---------- */
 function drawCat(x, y, dir, fl) {
-  // x, y = punto del hombro donde se sienta el gato
-  const o = fl ? '#fff' : '#f0a04b', d = fl ? '#fff' : '#b8702a';
-  ctx.lineCap = 'round';
-  // cola
-  ctx.strokeStyle = o; ctx.lineWidth = 2.2; ctx.beginPath();
-  ctx.moveTo(x - dir * 4, y); ctx.quadraticCurveTo(x - dir * 12, y - 2, x - dir * 10, y - 9); ctx.stroke();
-  // cuerpo
+  const o = fl ? '#fff' : '#f2a65a', d = fl ? '#fff' : '#9a5a22', belly = fl ? '#fff' : '#ffe2b8';
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = o; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x - dir * 4, y - 1);
+  ctx.bezierCurveTo(x - dir * 13, y + 1, x - dir * 15, y - 8, x - dir * 11, y - 13); ctx.stroke();
+  ctx.strokeStyle = d; ctx.lineWidth = 1; ctx.stroke();
   ctx.fillStyle = o; ctx.strokeStyle = d; ctx.lineWidth = 1.2;
-  ctx.beginPath(); ctx.ellipse(x, y - 2, 5.5, 3.6, 0, 0, 7); ctx.fill(); ctx.stroke();
-  // cabeza
-  ctx.beginPath(); ctx.arc(x + dir * 4, y - 6, 3.8, 0, 7); ctx.fill(); ctx.stroke();
-  // orejas
-  ctx.beginPath(); ctx.moveTo(x + dir * 2, y - 9); ctx.lineTo(x + dir * 3, y - 13); ctx.lineTo(x + dir * 5, y - 9); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.moveTo(x + dir * 5, y - 9); ctx.lineTo(x + dir * 7, y - 13); ctx.lineTo(x + dir * 7.5, y - 8); ctx.closePath(); ctx.fill(); ctx.stroke();
-  // ojo
-  ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(x + dir * 5.5, y - 6.5, .9, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(x, y - 3, 5.5, 6, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = belly; ctx.beginPath(); ctx.ellipse(x + dir * 1, y - 2, 3, 4, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = o; ctx.beginPath(); ctx.ellipse(x + dir * 2, y + 2, 2.2, 1.4, 0, 0, 7); ctx.fill(); ctx.stroke();
+  const hx = x + dir * 2.5, hy = y - 11;
+  ctx.fillStyle = o; ctx.beginPath(); ctx.arc(hx, hy, 4.6, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(hx - 4, hy - 2); ctx.lineTo(hx - 3.5, hy - 7.5); ctx.lineTo(hx - 0.5, hy - 4.5); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(hx + 1, hy - 4.5); ctx.lineTo(hx + 3.5, hy - 7.5); ctx.lineTo(hx + 4, hy - 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#222';
+  ctx.beginPath(); ctx.arc(hx + dir * 1.8, hy - 0.5, 0.9, 0, 7); ctx.fill();
+  ctx.beginPath(); ctx.arc(hx - dir * 0.5, hy - 0.5, 0.9, 0, 7); ctx.fill();
+  ctx.fillStyle = '#e88aa0'; ctx.beginPath(); ctx.arc(hx + dir * 0.6, hy + 1.8, 0.6, 0, 7); ctx.fill();
+  ctx.strokeStyle = d; ctx.lineWidth = 0.6;
+  ctx.beginPath(); ctx.moveTo(hx + dir * 2, hy + 1); ctx.lineTo(hx + dir * 7, hy); ctx.moveTo(hx + dir * 2, hy + 2); ctx.lineTo(hx + dir * 7, hy + 3); ctx.stroke();
 }
 function drawMouse(x, y, a) {
-  // bolita de raton: cuerpo gris y cola rosa, orientada segun el disparo
   ctx.fillStyle = '#9aa0a6'; ctx.strokeStyle = '#4a4f55'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#e88aa0'; ctx.lineWidth = 1.2; ctx.beginPath();
   ctx.moveTo(x, y); ctx.lineTo(x - Math.cos(a) * 6, y - Math.sin(a) * 6); ctx.stroke();
+}
+
+/* ---------- Perro neutral ---------- */
+function drawDog(x, y, dir, hp) {
+  const o = '#b07a45', d = '#5c3b1e';
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = d; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  [-6, -2, 2, 6].forEach(k => { ctx.moveTo(x + k, y - 5); ctx.lineTo(x + k, y); });
+  ctx.stroke();
+  ctx.strokeStyle = o; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(x - dir * 9, y - 10); ctx.quadraticCurveTo(x - dir * 14, y - 16, x - dir * 12, y - 20); ctx.stroke();
+  ctx.fillStyle = o; ctx.strokeStyle = d; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.ellipse(x, y - 9, 10, 5, 0, 0, 7); ctx.fill(); ctx.stroke();
+  const hx = x + dir * 9, hy = y - 15;
+  ctx.beginPath(); ctx.arc(hx, hy, 5, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(hx + dir * 4, hy + 1.5, 2.6, 1.8, 0, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(hx - dir, hy - 3); ctx.lineTo(hx - dir * 4, hy - 8); ctx.lineTo(hx - dir * 4, hy - 1); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(hx + dir * 2, hy - 1, 0.9, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - 14, y - 30, 28, 4);
+  ctx.fillStyle = '#f85149'; ctx.fillRect(x - 13, y - 29, 26 * Math.max(0, hp) / 60, 2);
+}
+
+/* ---------- Power-ups dibujados por codigo ---------- */
+function drawPU(x, y, t) {
+  const bob = Math.sin(performance.now() / 300) * 2;
+  ctx.save(); ctx.translate(x, y - 12 + bob); ctx.lineWidth = 2;
+  if (t === 'shield') {
+    ctx.fillStyle = '#58a6ff'; ctx.strokeStyle = '#1f4f8a';
+    ctx.beginPath(); ctx.arc(0, 0, 9, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#e6f2ff'; ctx.beginPath(); ctx.arc(0, 0, 4.5, Math.PI * 1.2, Math.PI * 1.8); ctx.stroke();
+  } else {
+    drawRock(ctx, -4, 0, 4.5, 0, false);
+    drawRock(ctx, 4, 2, 4.5, 0.5, false);
+  }
+  ctx.restore();
 }
 
 /* ---------- Fondo (se dibuja una vez) ---------- */
@@ -237,15 +285,18 @@ function burst(x, y, n, cols, sp, life, g = .15, size = 3) {
 const textFx = (x, y, t, c) => { if (P.length < PMAX) P.push({ k: 't', x, y, vx: 0, vy: -1.2, l: 50, m: 50, t, c, g: 0 }); };
 const ring = (x, y, c) => { if (P.length < PMAX) P.push({ k: 'r', x, y, vx: 0, vy: 0, l: 30, m: 30, c, g: 0 }); };
 
-const pm = {};   // estado visual por jugador
+const pm = {};
 function onEv(e) {
   const now = performance.now();
   if (e.t === 'throw') { const d = pm[e.id]; if (d) { d.throwAt = now; d.aim = e.a; } burst(e.x, e.y, 5, ['#fff', '#ddd'], 2, 14, .02, 2.5); }
-  else if (e.t === 'hit') { const d = pm[e.id]; if (d) d.flash = 8; burst(e.x, e.y, 14, ['#ff4d4d', '#ffa94d', '#fff'], 5, 24, .2, 3); burst(e.x, e.y, 6, ['#9a9a9a', '#777'], 2.5, 22, .05, 4); textFx(e.x, e.y - 20, '-' + e.d, '#ff4d4d'); shake = Math.max(shake, 5); }
+  else if (e.t === 'hit') { const d = pm[e.id]; if (d) d.flash = 8; burst(e.x, e.y, 14, ['#ff4d4d', '#ffa94d', '#fff'], 5, 24, .2, 3); burst(e.x, e.y, 6, ['#9a9a9a', '#777'], 2.5, 22, .05, 4); textFx(e.x, e.y - 20, '-' + Math.round(e.d), '#ff4d4d'); shake = Math.max(shake, 5); }
+  else if (e.t === 'block') { burst(e.x, e.y, 16, ['#58a6ff', '#e6f2ff'], 4, 22, .05, 3); ring(e.x, e.y, '#58a6ff'); }
+  else if (e.t === 'dhit') { burst(e.x, e.y, 10, ['#b07a45', '#5c3b1e', '#fff'], 4, 20, .2, 3); shake = Math.max(shake, 4); }
   else if (e.t === 'ko') { burst(e.x, e.y, 30, ['#ffd23f', '#ff4d4d', '#fff'], 8, 36, .25, 4); ring(e.x, e.y, '#ff4d4d'); shake = 12; }
   else if (e.t === 'ground') burst(e.x, e.y, 7, ['#a37c4b', '#c9a26b', '#7a5a33'], 3, 20, .1, 3);
   else if (e.t === 'jump') burst(e.x, e.y, 6, ['#c9a26b', '#e8d3a9'], 2, 16, .05, 3);
   else if (e.t === 'mshot') burst(e.x, e.y, 3, ['#e88aa0', '#9aa0a6'], 1.5, 10, .02, 2);
+  else if (e.t === 'kill') { const kf = document.getElementById('kf'); kf.textContent = e.txt; kf.style.opacity = 1; clearTimeout(kf._t); kf._t = setTimeout(() => kf.style.opacity = 0, 2500); }
 }
 
 /* ---------- Personita ---------- */
@@ -263,21 +314,15 @@ function fig(d, p, mine, now) {
   limb(x, hipY, f2[0], f2[1], 5, dk); limb(x, hipY, f1[0], f1[1], 5, col);
   ctx.fillStyle = fl ? '#fff' : '#222';
   [f2, f1].forEach(f => { ctx.beginPath(); ctx.ellipse(f[0] + 3 * dir, f[1] + 1, 5, 2.6, 0, 0, 7); ctx.fill(); });
-  // brazo de atras
   const bAng = air ? Math.PI / 2 - dir * 1 : Math.PI / 2 - Math.sin(ph) * .7;
   limb(x, shY, x + Math.cos(bAng) * 14, shY + Math.sin(bAng) * 14, 4, dk);
-  // torso
   limb(x, shY, x, hipY, 6, col);
-  // cabeza
   ctx.fillStyle = '#f4cfa6'; ctx.strokeStyle = dk; ctx.lineWidth = 2;
   ctx.beginPath(); ctx.arc(x, y - 44, 9, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(x + 3.5 * dir, y - 45, 1.5, 0, 7); ctx.fill();
   ctx.strokeStyle = '#7a4a2a'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x + 3 * dir, y - 42, 2.5, .2, 2.4); ctx.stroke();
-  // gato en el hombro (desde nivel 3)
   if (p.level >= 3) drawCat(x - dir * 4, shY + 1, dir, fl);
-  // objeto en la cabeza
   if (p.hat) { ctx.save(); ctx.translate(x, y - 53); ctx.scale(dir, 1); drawItem(ctx, p.hat, 0, 0); ctx.restore(); }
-  // brazo que lanza
   const dt = now - d.throwAt; let ang, hold = false;
   if (dt < 260) {
     const t = Math.min(1, dt / 160), e = 1 - Math.pow(1 - t, 3), wind = d.aim - 1.7 * dir;
@@ -290,7 +335,7 @@ function fig(d, p, mine, now) {
   limb(x, shY, hx, hy, 4, col);
   ctx.fillStyle = '#f4cfa6'; ctx.beginPath(); ctx.arc(hx, hy, 2.6, 0, 7); ctx.fill();
   if (hold) drawRock(ctx, hx + dir * 3, hy, 4, 0, p.hat === 'aureola');
-  // nombre y vida
+  if (p.shield) { ctx.strokeStyle = 'rgba(88,166,255,.85)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y - 22, 24, 0, 7); ctx.stroke(); }
   ctx.textAlign = 'center'; ctx.font = 'bold 11px system-ui'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.55)';
   const lb = p.level >= 12 ? p.name + '  Nv MAX' : p.name + '  Nv ' + p.level;
   ctx.strokeText(lb, x, y - 83); ctx.fillStyle = '#fff'; ctx.fillText(lb, x, y - 83);
@@ -308,25 +353,19 @@ let name = '';
 try { name = localStorage.getItem('name') || ''; } catch {}
 if (!name) { name = prompt('Tu nombre:') || 'Anon'; try { localStorage.setItem('name', name); } catch {} }
 const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host);
-let me = null, state = { players: [], rocks: [], mice: [], ev: [] };
+let me = null, state = { players: [], rocks: [], mice: [], ev: [], pu: [], dog: null };
 const inp = { l: false, r: false, j: false };
 
 function renderMe() {
-  renderMe0();
-  if (me.level >= 12) {
-    document.getElementById('who').textContent = name + ' · Nivel 12 MAX';
+  const L = me.level;
+  document.getElementById('who').textContent = name + ' · Nivel ' + L + (L >= 12 ? ' MAX' : '');
+  if (L >= 12) {
     document.getElementById('xptxt').textContent = 'XP MAX';
     document.getElementById('xpf').style.width = '100%';
+  } else {
+    document.getElementById('xptxt').textContent = 'XP ' + me.xp + ' / ' + me.hi;
+    document.getElementById('xpf').style.width = Math.max(0, Math.min(100, (me.xp - me.lo) / (me.hi - me.lo) * 100)) + '%';
   }
-  document.getElementById('eqinfo').textContent = me.equip
-    ? 'Halo de ángel: tus rocas van al doble de velocidad y son doradas. Toca la pantalla para lanzar.'
-    : 'Sube de nivel para desbloquear el halo de ángel. Toca la pantalla para lanzar una roca.';
-}
-function renderMe0() {
-  const L = me.level, a = 50 * (L - 1) ** 2, b = 50 * L * L;
-  document.getElementById('who').textContent = name + ' · Nivel ' + L;
-  document.getElementById('xptxt').textContent = 'XP ' + me.xp + ' / ' + b;
-  document.getElementById('xpf').style.width = Math.max(0, Math.min(100, (me.xp - a) / (b - a) * 100)) + '%';
   const inv = document.getElementById('inv'); inv.innerHTML = '';
   const cnt = {}; me.items.forEach(i => cnt[i] = (cnt[i] || 0) + 1);
   Object.keys(cnt).forEach(id => {
@@ -343,31 +382,43 @@ function renderMe0() {
     ? 'Equipado: ' + NAMES[me.equip] + ' (' + RAR[me.equip] + '). Toca la pantalla para lanzar; toca un objeto para equiparlo.'
     : 'Sube de nivel para desbloquear objetos. Toca la pantalla para lanzar una roca.';
 }
+function showMsg(t) {
+  const msg = document.getElementById('msg');
+  msg.textContent = t; msg.style.opacity = 1;
+  clearTimeout(msg._t); msg._t = setTimeout(() => msg.style.opacity = 0, 2500);
+}
+let boardKey = '';
+function showBoard(m) {
+  const b = document.getElementById('board');
+  if (!m.inter) { if (b.style.display !== 'none') b.style.display = 'none'; boardKey = ''; return; }
+  const key = m.board.map(r => r.name + r.k + r.d).join('|') + m.map;
+  b.style.display = 'flex';
+  if (key === boardKey) return;
+  boardKey = key;
+  let rows = '<tr><td>Jugador</td><td>K</td><td>D</td></tr>';
+  m.board.forEach(r => { rows += '<tr><td>' + esc(r.name) + '</td><td>' + r.k + '</td><td>' + r.d + '</td></tr>'; });
+  b.innerHTML = '<div class="big">Fin de la ronda</div><div>Siguiente mapa: ' + esc(m.map) + '</div><table>' + rows + '</table><div style="margin-top:12px;opacity:.7">Nueva ronda en unos segundos</div>';
+}
 ws.onopen = () => ws.send(JSON.stringify({ type: 'join', name }));
 ws.onclose = () => document.getElementById('who').textContent = 'Desconectado';
 ws.onmessage = e => {
   const m = JSON.parse(e.data);
-  if (m.type === 'world') { W = m.W; H = m.H; GROUND = m.GROUND; structs = m.structs; }
+  if (m.type === 'world') {
+    W = m.W; H = m.H; GROUND = m.GROUND; structs = m.structs;
+    if (me) showMsg('Nuevo mapa: ' + m.map);
+  }
   else if (m.type === 'me') {
-    const prevLevel = me ? me.level : 1;
     me = m; renderMe();
     if (m.up) {
-      const msg = document.getElementById('msg');
-      msg.textContent = 'Nivel ' + m.level + (m.level >= 12 ? ' MAX' : '') + (m.got ? ' · Halo de ángel desbloqueado' : '') + (m.level === 3 && prevLevel < 3 ? ' · Gato desbloqueado' : '');
-      msg.style.opacity = 1;
-      setTimeout(() => msg.style.opacity = 0, 2500);
+      showMsg('Nivel ' + m.level + (m.level >= 12 ? ' MAX' : '') + (m.got ? ' · Halo de ángel desbloqueado' : '') + (m.level === 3 ? ' · Gato desbloqueado' : ''));
       const d = pm[me.id]; if (d) { burst(d.x, d.y - 30, 30, ['#ffd23f', '#fff', '#bc8cff'], 7, 40, .1, 3.5); ring(d.x, d.y - 30, '#ffd23f'); }
     }
-    if (m.reset) {
-      const msg = document.getElementById('msg');
-      msg.textContent = 'Te vencieron. Nivel reiniciado';
-      msg.style.opacity = 1;
-      setTimeout(() => msg.style.opacity = 0, 2500);
-    }
+    if (m.reset) showMsg('Te vencieron. Nivel reiniciado');
   } else if (m.type === 'state') {
     state = m; m.ev.forEach(onEv);
+    showBoard(m);
     const mm = me && m.players.find(q => q.id === me.id);
-    if (mm) document.getElementById('hpn').textContent = 'Vida ' + Math.max(0, Math.ceil(mm.hp)) + ' / ' + mm.maxHp;
+    if (mm && me) document.getElementById('hpn').textContent = 'Vida ' + Math.max(0, Math.ceil(mm.hp)) + ' / ' + mm.maxHp + ' · K ' + me.kills + ' D ' + me.deaths + (m.inter ? '' : ' · Ronda ' + fmt(m.rt));
   }
 };
 
@@ -446,6 +497,8 @@ function draw(now) {
   const t = now / 1000;
   cloud(((t * 6) % 1900) - 150, 470, 1); cloud(((t * 4 + 700) % 1900) - 150, 540, .7); cloud(((t * 9 + 1300) % 1900) - 150, 430, .8);
   structs.filter(q => q.solid === false).forEach(drawStruct); structs.filter(q => q.solid !== false).forEach(drawStruct);
+  for (const u of state.pu || []) drawPU(u.x, GROUND, u.t);
+  if (state.dog) drawDog(state.dog.x, state.dog.y, state.dog.dir, state.dog.hp);
   for (const p of state.players) {
     const isMe = me && p.id === me.id;
     const d = pm[p.id] || (pm[p.id] = { x: p.x, y: p.y, phase: 0, throwAt: -1e4, aim: 0, flash: 0 });
@@ -485,65 +538,67 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const { WebSocketServer } = require('ws');
 
 const W = 1600, H = 900, GROUND = 800, GRAV = 0.5, RGRAV = 0.3, PH = 52;
+const ROUND_MS = 180000, INTER_MS = 8000, MAP_EVERY = 5, PU_EVERY = 12000, DOG_HP = 60, DOG_RESPAWN = 15000;
 const SAVE = path.join(__dirname, 'save.json');
 let save = {};
 try { save = JSON.parse(fs.readFileSync(SAVE)); } catch {}
 let dirty = false;
 setInterval(() => { if (dirty) { fs.writeFileSync(SAVE, JSON.stringify(save)); dirty = false; } }, 5000);
 
-// Objetos desbloqueables (el cliente los dibuja por código)
-const ITEMS = {
-  comun:   [],
-  raro:    ['aureola'],
-  absurdo: [],
-};
+// Objetos desbloqueables (el cliente los dibuja por codigo)
+const ITEMS = { comun: [], raro: ['aureola'], absurdo: [] };
 const KNOWN = new Set(Object.values(ITEMS).flat());
-const HALO_LEVEL = 2;   // nivel en el que se desbloquea el halo
-const CAT_LEVEL = 3;    // nivel en el que aparece el gato
-const CAT_CD = 7;       // ticks entre disparos del gato (la mitad que la roca: x2 cadencia)
-const MOUSE_DMG = 10;   // la mitad de la roca
-const MOUSE_RANGE = 700;
+const HALO_LEVEL = 2, CAT_LEVEL = 3, CAT_CD = 7, MOUSE_DMG = 1.33, MOUSE_RANGE = 700;
+const MAX_LVL = 12, MAX_XP = 7200;
+
 function rollItem() {
   const r = Math.random();
   const l = ITEMS[r < 0.6 ? 'comun' : r < 0.9 ? 'raro' : 'absurdo'];
   return l[Math.floor(Math.random() * l.length)];
 }
-const levelOf = xp => Math.min(12, Math.floor(Math.sqrt(xp / 50)) + 1);
-const maxHpOf = p => Math.round(100 * 1.6 ** (levelOf(save[p.name].xp) - 1));   // +20 de vida por nivel
+// Nivel L empieza en 50*(L-1)^2 de XP y termina en 50*L^2.
+const levelOf = xp => Math.min(MAX_LVL, Math.floor(Math.sqrt(xp / 50)) + 1);
+const loOf = L => 50 * (L - 1) * (L - 1);
+const hiOf = L => 50 * L * L;
+const maxHpOf = lvl => Math.round(100 * 1.6 ** (lvl - 1));
 
-// Estructuras del mundo. (x, y) = esquina superior izquierda. solid:false = solo decoración.
+// Estructuras base. (x, y) = esquina superior izquierda. solid:false = solo decoracion.
 const crate = (x, y) => ({ k: 'crate', x, y, w: 40, h: 40 });
 const plat = (x, y, w = 100) => ({ k: 'plat', x, y, w, h: 14 });
-const STRUCTS = [
-  // decoración (se dibuja detrás de todo)
+const BASE_STRUCTS = [
   { k: 'tree', x: 420, y: GROUND, solid: false },
   { k: 'tree', x: 1010, y: GROUND, solid: false },
   { k: 'back', x: 1170, y: 708, w: 160, h: 92, solid: false },
   { k: 'gable', x: 1140, y: 628, w: 220, h: 62, solid: false },
   { k: 'flag', x: 780, y: 620, solid: false },
-  // pirámide de cajas (izquierda)
   crate(100, 760), crate(140, 760), crate(140, 720), crate(180, 760), crate(180, 720), crate(180, 680),
-  // plataformas que suben al cielo y bajan otra vez
   plat(240, 640), plat(380, 570), plat(520, 500), plat(660, 430), plat(800, 360),
   plat(960, 430), plat(1090, 500), plat(1220, 570),
-  // torre escalonada (centro)
   { k: 'stone', x: 700, y: 740, w: 160, h: 60 },
   { k: 'stone', x: 730, y: 680, w: 100, h: 60 },
   { k: 'stone', x: 760, y: 620, w: 40, h: 60 },
-  // muros bajos para cubrirse
   { k: 'stone', x: 480, y: 740, w: 24, h: 60 },
   { k: 'stone', x: 950, y: 740, w: 24, h: 60 },
-  // casa con puerta a la izquierda
   { k: 'roof', x: 1150, y: 690, w: 200, h: 18 },
   { k: 'stone', x: 1150, y: 708, w: 20, h: 30 },
   { k: 'stone', x: 1330, y: 708, w: 20, h: 92 },
-  // cajas derecha
   crate(1500, 760), crate(1540, 760), crate(1540, 720),
 ];
-const SOLIDS = STRUCTS.filter(s => s.solid !== false);
+// Mapa espejo: la misma estructura reflejada en horizontal.
+const mirror = s => Object.assign({}, s, { x: W - s.x - (s.w || 0) });
+const MAP_NAMES = ['Mapa normal', 'Mapa espejo'];
+
+let STRUCTS, SOLIDS, SIDE, mapIdx = 0, pendingMap = false, deathsSinceMap = 0;
+function applyMap(i) {
+  mapIdx = i % 2;
+  STRUCTS = mapIdx ? BASE_STRUCTS.map(mirror) : BASE_STRUCTS;
+  SOLIDS = STRUCTS.filter(s => s.solid !== false);
+  SIDE = SOLIDS.filter(s => s.k !== 'plat' && s.k !== 'roof');
+}
+applyMap(0);
+
 const hits = (x, y, s) => x - 9 < s.x + s.w && x + 9 > s.x && y - PH < s.y + s.h && y > s.y;
-const SIDE = SOLIDS.filter(s => s.k !== 'plat' && s.k !== 'roof');   // plataformas y techo no bloquean de lado
-const WORLD_MSG = JSON.stringify({ type: 'world', W, H, GROUND, structs: STRUCTS });   // se envia una sola vez por jugador
+const worldMsg = () => JSON.stringify({ type: 'world', W, H, GROUND, structs: STRUCTS, map: MAP_NAMES[mapIdx] });
 
 const html = Buffer.from(HTML, 'utf8');
 const server = http.createServer((req, res) => {
@@ -552,7 +607,8 @@ const server = http.createServer((req, res) => {
 });
 const wss = new WebSocketServer({ server });
 
-let nextId = 1, ev = [], rocks = [], mice = [];
+let nextId = 1, ev = [], rocks = [], mice = [], pu = [], dog = null, dogAt = 0;
+let puAt = Date.now() + PU_EVERY, roundEnd = 0, inter = false, interEnd = 0;
 const players = new Map();
 
 function spawn(p) {
@@ -561,64 +617,90 @@ function spawn(p) {
     const t = 40 + Math.random() * (W - 80);
     if (!SOLIDS.some(s => hits(t, GROUND, s))) { x = t; break; }
   }
-  p.x = x; p.y = GROUND; p.vx = p.vy = 0; p.on = true; p.hp = maxHpOf(p);
+  p.x = x; p.y = GROUND; p.vx = p.vy = 0; p.on = true; p.shield = 0; p.dbl = 0;
+  p.hp = maxHpOf(levelOf(save[p.name].xp));
 }
 function profile(p, extra = {}) {
-  const s = save[p.name];
-  return { type: 'me', id: p.id, xp: s.xp, level: levelOf(s.xp), items: s.items, equip: s.equip, ...extra };
+  const s = save[p.name], L = levelOf(s.xp);
+  return { type: 'me', id: p.id, xp: s.xp, level: L, lo: loOf(L), hi: hiOf(L), items: s.items, equip: s.equip,
+    kills: s.kills || 0, deaths: s.deaths || 0, ...extra };
 }
 function addXp(p, n) {
-  const s = save[p.name], old = levelOf(s.xp);
-  s.xp = Math.min(7200, s.xp + n);
+  const s = save[p.name];
+  s.xp = Math.min(MAX_XP, s.xp + n);
+  const L = levelOf(s.xp);
+  const up = L > (s.lvl || 1);
+  s.lvl = L;
   let got = false;
-  if (levelOf(s.xp) >= HALO_LEVEL && !s.items.includes('aureola')) { s.items.push('aureola'); s.equip = 'aureola'; got = true; }
+  if (L >= HALO_LEVEL && !s.items.includes('aureola')) { s.items.push('aureola'); s.equip = 'aureola'; got = true; }
   dirty = true;
-  if (levelOf(s.xp) > old) { p.hp = maxHpOf(p); p.ws.send(JSON.stringify(profile(p, { up: true, got }))); }
+  if (up) { p.hp = maxHpOf(L); p.ws.send(JSON.stringify(profile(p, { up: true, got }))); }
   else p.ws.send(JSON.stringify(profile(p)));
 }
-// Golpe a un jugador. Si muere, su nivel vuelve a 1 (la XP se pone a 0).
-function hurt(p, dmg, o, ex, ey) {
+// Golpe a un jugador. o = jugador que golpea (o null). by = nombre si lo golpea el perro.
+function hurt(p, dmg, o, ex, ey, by) {
+  if (p.shield) { p.shield = 0; ev.push({ t: 'block', x: ex, y: ey }); return; }
   p.hp -= dmg;
   ev.push({ t: 'hit', id: p.id, x: ex, y: ey, d: dmg });
   if (o) addXp(o, dmg >= 20 ? 5 : 2);
   if (p.hp <= 0) {
     ev.push({ t: 'ko', x: p.x, y: p.y - 30 });
-    if (o) addXp(o, 25);
-    save[p.name].xp = 0; dirty = true;
+    ev.push({ t: 'kill', txt: (o ? o.name : (by || 'Alguien')) + ' derribo a ' + p.name });
+    if (o) { o.k = (o.k || 0) + 1; const so = save[o.name]; so.kills = (so.kills || 0) + 1; addXp(o, 25); }
+    p.d = (p.d || 0) + 1;
+    const sp = save[p.name]; sp.deaths = (sp.deaths || 0) + 1;
+    sp.xp = 0; sp.lvl = 1; dirty = true;
+    deathsSinceMap++; if (deathsSinceMap >= MAP_EVERY) pendingMap = true;
     spawn(p);
     p.ws.send(JSON.stringify(profile(p, { reset: true })));
   }
 }
+function makeRock(p, a) {
+  rocks.push({ x: p.x + p.dir * 8, y: p.y - 35, vx: Math.cos(a) * 12, vy: Math.sin(a) * 12, owner: p.id, k: save[p.name].equip === 'aureola' ? 2 : 1 });
+}
+function spawnDog() { dog = { x: 100 + Math.random() * (W - 200), y: GROUND, hp: DOG_HP, dir: 1, ccd: 0 }; }
+function broadcastWorld() {
+  const msg = worldMsg();
+  for (const p of players.values()) if (p.ws.readyState === 1) p.ws.send(msg);
+}
+function startRound() {
+  inter = false; roundEnd = Date.now() + ROUND_MS;
+  if (pendingMap) { pendingMap = false; deathsSinceMap = 0; applyMap(mapIdx + 1); broadcastWorld(); }
+  for (const p of players.values()) { p.k = 0; p.d = 0; spawn(p); }
+  rocks = []; mice = []; pu = []; spawnDog(); dogAt = 0;
+}
 
 wss.on('connection', ws => {
-  const p = { id: nextId++, ws, name: null, inp: {}, dir: 1, cd: 0, ccd: 0, on: true };
+  const p = { id: nextId++, ws, name: null, inp: {}, dir: 1, cd: 0, ccd: 0, on: true, k: 0, d: 0, shield: 0, dbl: 0 };
   ws.on('message', raw => {
     let m; try { m = JSON.parse(raw); } catch { return; }
     if (m.type === 'join' && !p.name) {
       p.name = String(m.name || 'Anon').slice(0, 12);
       const s = (save[p.name] = save[p.name] || { xp: 0, items: [] });
-      s.items = s.items.filter(i => KNOWN.has(i));      // limpia objetos viejos
+      s.items = s.items.filter(i => KNOWN.has(i));
       if (!KNOWN.has(s.equip)) s.equip = s.items[s.items.length - 1] || '';
-      if (levelOf(s.xp) >= HALO_LEVEL && !s.items.includes('aureola')) { s.items.push('aureola'); s.equip = 'aureola'; }
+      s.lvl = levelOf(s.xp);
+      if (s.lvl >= HALO_LEVEL && !s.items.includes('aureola')) { s.items.push('aureola'); s.equip = 'aureola'; }
       spawn(p); players.set(p.id, p);
-      ws.send(WORLD_MSG);
+      ws.send(worldMsg());
       ws.send(JSON.stringify(profile(p)));
     } else if (!p.name) return;
     else if (m.type === 'input') { if (m.j && !p.inp.j) p.jreq = true; p.inp = { l: !!m.l, r: !!m.r, j: !!m.j }; }
     else if (m.type === 'equip' && save[p.name].items.includes(m.item)) {
       save[p.name].equip = m.item; dirty = true; ws.send(JSON.stringify(profile(p)));
-    } else if (m.type === 'throw' && p.cd <= 0) {
-      // siempre se lanza hacia donde mira el personaje, con un poco de arco hacia arriba
-      const a = p.dir > 0 ? -0.3 : Math.PI + 0.3;
+    } else if (m.type === 'throw' && p.cd <= 0 && !inter) {
+      const base = p.dir > 0 ? -0.3 : Math.PI + 0.3;
       p.cd = 15;
-      rocks.push({ x: p.x + p.dir * 8, y: p.y - 35, vx: Math.cos(a) * 12, vy: Math.sin(a) * 12, owner: p.id, k: save[p.name].equip === 'aureola' ? 2 : 1 });
-      ev.push({ t: 'throw', id: p.id, a, x: p.x, y: p.y - 35 });
+      if (p.dbl) { p.dbl = 0; makeRock(p, base - 0.1); makeRock(p, base + 0.1); }
+      else makeRock(p, base);
+      ev.push({ t: 'throw', id: p.id, a: base, x: p.x, y: p.y - 35 });
     }
   });
   ws.on('close', () => players.delete(p.id));
 });
 
-setInterval(() => {
+function gameTick(now) {
+  // jugadores: movimiento y salto
   for (const p of players.values()) {
     const vx = (p.inp.r ? 4 : 0) - (p.inp.l ? 4 : 0);
     if (vx) p.dir = Math.sign(vx);
@@ -627,8 +709,6 @@ setInterval(() => {
       if (p.on) { p.vy = -10; p.on = false; p.jc = 1; ev.push({ t: 'jump', x: p.x, y: p.y }); }
       else if ((p.jc || 0) < 2) { p.vy = -9; p.jc = 2; ev.push({ t: 'jump', x: p.x, y: p.y - 20 }); }
     }
-
-    // movimiento horizontal (las estructuras bloquean)
     if (vx) {
       const nx = Math.max(10, Math.min(W - 10, p.x + vx));
       const blk = SIDE.filter(s => hits(nx, p.y, s));
@@ -638,8 +718,6 @@ setInterval(() => {
         if (dh > 0 && dh <= 64 && !SIDE.some(s => hits(nx, top, s))) { p.x = nx; p.y = top; p.vy = 0; p.on = true; }
       }
     }
-
-    // movimiento vertical (aterrizar encima / golpear la cabeza)
     p.vy += GRAV;
     let ny = p.y + p.vy;
     p.on = false;
@@ -653,9 +731,16 @@ setInterval(() => {
     p.y = ny;
     if (p.cd > 0) p.cd--;
     if (p.ccd > 0) p.ccd--;
+    // recoger power-ups del suelo
+    if (p.y > GROUND - 120) {
+      pu = pu.filter(u => {
+        if (Math.abs(u.x - p.x) < 22) { if (u.t === 'shield') p.shield = 1; else p.dbl = 1; return false; }
+        return true;
+      });
+    }
   }
 
-  // gato: dispara bolitas de raton automaticamente al jugador vivo mas cercano
+  // gato: dispara bolitas al jugador vivo mas cercano
   for (const p of players.values()) {
     if (levelOf(save[p.name].xp) < CAT_LEVEL || p.ccd > 0) continue;
     const cx = p.x - p.dir * 4, cy = p.y - 36;
@@ -671,7 +756,7 @@ setInterval(() => {
     p.ccd = CAT_CD;
   }
 
-  // bolitas de raton: avanzan y golpean
+  // bolitas del gato
   mice = mice.filter(m => {
     m.x += m.vx; m.y += m.vy; m.life--;
     if (m.life <= 0 || m.x < 0 || m.x > W || m.y > GROUND) return false;
@@ -686,13 +771,46 @@ setInterval(() => {
     return true;
   });
 
+  // perro neutral: persigue al jugador mas cercano y muerde
+  if (!dog && dogAt && now >= dogAt) spawnDog();
+  if (dog) {
+    let t = null, bd = Infinity;
+    for (const q of players.values()) { const d = Math.abs(q.x - dog.x); if (d < bd) { bd = d; t = q; } }
+    if (t) {
+      const dx = t.x - dog.x;
+      dog.dir = dx >= 0 ? 1 : -1;
+      if (Math.abs(dx) > 16) dog.x += dog.dir * 2.2;
+      if (Math.abs(dx) <= 22 && dog.ccd <= 0) { dog.ccd = 40; hurt(t, 6, null, t.x, t.y - 20, 'El perro'); }
+    }
+    if (dog.ccd > 0) dog.ccd--;
+    dog.x = Math.max(10, Math.min(W - 10, dog.x));
+  }
+
+  // power-ups: aparece uno cada cierto tiempo
+  if (now >= puAt) {
+    puAt = now + PU_EVERY;
+    if (pu.length < 3) pu.push({ x: 60 + Math.random() * (W - 120), t: Math.random() < 0.5 ? 'shield' : 'double' });
+  }
+
+  // rocas
   rocks = rocks.filter(r => {
     const k = r.k || 1; r.vy += RGRAV * k;
-    for (let i = 0; i < 6; i++) {                 // 6 sub-pasos para no atravesar plataformas finas
+    for (let i = 0; i < 6; i++) {
       r.x += r.vx * k / 6; r.y += r.vy * k / 6;
       if (r.y > GROUND) { ev.push({ t: 'ground', x: r.x, y: GROUND }); return false; }
       if (r.x < 0 || r.x > W) return false;
       if (SOLIDS.some(s => r.x > s.x && r.x < s.x + s.w && r.y > s.y && r.y < s.y + s.h)) { ev.push({ t: 'wall', x: r.x, y: r.y }); return false; }
+      if (dog && Math.abs(r.x - dog.x) < 18 && r.y > dog.y - 30 && r.y < dog.y) {
+        dog.hp -= 20;
+        ev.push({ t: 'dhit', x: r.x, y: r.y });
+        if (dog.hp <= 0) {
+          const o = players.get(r.owner);
+          if (o) addXp(o, 15);
+          ev.push({ t: 'kill', txt: (o ? o.name : 'Alguien') + ' derribo al perro' });
+          dog = null; dogAt = now + DOG_RESPAWN;
+        }
+        return false;
+      }
       for (const p of players.values()) {
         if (p.id === r.owner) continue;
         if (Math.abs(r.x - p.x) < 14 && r.y > p.y - 55 && r.y < p.y) {
@@ -703,18 +821,35 @@ setInterval(() => {
     }
     return true;
   });
+}
 
+function broadcastState(now) {
+  const board = [...players.values()].map(p => ({ name: p.name, k: p.k || 0, d: p.d || 0 })).sort((a, b) => b.k - a.k || a.d - b.d);
   const state = JSON.stringify({
-    type: 'state', ev,
+    type: 'state', ev, inter, board, map: MAP_NAMES[mapIdx],
+    rt: inter ? 0 : Math.max(0, Math.round((roundEnd - now) / 1000)),
+    dog: dog ? { x: dog.x, y: dog.y, dir: dog.dir, hp: dog.hp } : null,
+    pu,
     players: [...players.values()].map(p => ({
-      id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp, maxHp: maxHpOf(p), dir: p.dir, on: p.on,
-      level: levelOf(save[p.name].xp), hat: save[p.name].equip || '',
+      id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp, maxHp: maxHpOf(levelOf(save[p.name].xp)),
+      dir: p.dir, on: p.on, level: levelOf(save[p.name].xp), hat: save[p.name].equip || '', shield: p.shield,
     })),
     rocks: rocks.map(r => ({ x: r.x, y: r.y, g: r.k > 1 ? 1 : 0 })),
     mice: mice.map(m => ({ x: m.x, y: m.y, a: Math.atan2(m.vy, m.vx) })),
   });
   ev = [];
   for (const p of players.values()) if (p.ws.readyState === 1) p.ws.send(state);
+}
+
+// Arranque de la primera ronda
+startRound();
+
+setInterval(() => {
+  const now = Date.now();
+  if (!inter && now >= roundEnd) { inter = true; interEnd = now + INTER_MS; }
+  else if (inter && now >= interEnd) startRound();
+  if (!inter) gameTick(now);
+  broadcastState(now);
 }, 33);
 
 server.listen(process.env.PORT || 8123, () => console.log('Juego en http://127.0.0.1:8123'));
