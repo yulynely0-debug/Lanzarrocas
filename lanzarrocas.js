@@ -40,7 +40,7 @@ const HTML = `<!DOCTYPE html>
   #zc { position: absolute; top: 16px; left: 16px; right: 16px; bottom: 16px; border-radius: 50%; background: #161b22; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 9px; letter-spacing: 1px; pointer-events: none; }
   #zc b { font-size: 15px; letter-spacing: 0; }
   #zm { position: absolute; top: -7px; left: 50%; margin-left: -5px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid #ffd23f; pointer-events: none; }
-  #msg { position: fixed; top: 30%; width: 100%; text-align: center; font-size: 22px; font-weight: bold; color: #ffd23f; text-shadow: 0 2px 6px #000; pointer-events: none; opacity: 0; transition: opacity .4s; }
+  #msg { position: fixed; top: 16%; width: 100%; text-align: center; font-size: 22px; font-weight: bold; color: #ffd23f; text-shadow: 0 2px 6px #000; pointer-events: none; opacity: 0; transition: opacity .4s; }
   #msg.rb { font-size: 26px; color: transparent; text-shadow: none; background: linear-gradient(90deg, #ff4d4d, #ffd23f, #3fb950, #58a6ff, #d946ef, #ff4d4d); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; animation: rbm 1s linear infinite; filter: drop-shadow(0 2px 4px #000); }
   @keyframes rbm { to { background-position: 200% center; } }
   #kf { position: fixed; top: 12px; right: 10px; font-size: 12px; color: #e6edf3; text-shadow: 0 1px 3px #000; pointer-events: none; opacity: 0; transition: opacity .4s; }
@@ -97,7 +97,7 @@ const NAMES = { gorra: 'Gorra', copa: 'Copa', lazo: 'Lazo', corona: 'Corona', ca
 const RAR = { gorra: 'común', copa: 'común', lazo: 'común', corona: 'raro', casco: 'raro', aureola: 'raro', banana: 'absurdo', pez: 'absurdo', queso: 'absurdo', pato: 'absurdo', papa: 'absurdo', banera: 'absurdo' };
 const RCOL = { 'común': '#8b949e', raro: '#58a6ff', absurdo: '#d946ef' };
 const WNAME = { pistol: 'Glock', shotgun: 'M1887', machine: 'Uzi', sniper: 'AWM', mp40: 'MP40' };
-const WLVL = { pistol: 1, shotgun: 4, machine: 6, sniper: 9, mp40: 1 };
+const WLVL = { pistol: 1, shotgun: 4, machine: 6, sniper: 9, mp40: 2 };
 const WMAG = { pistol: 6, shotgun: 2, machine: 30, sniper: 1, mp40: 30 };
 const WIDS = ['pistol', 'shotgun', 'machine', 'sniper', 'mp40'];
 
@@ -613,7 +613,6 @@ function gwep() { const mp = me && state.players.find(p => p.id === me.id); retu
 function selectWep(w) {
   if (!me) return;
   if (w !== gwep()) {
-    if (w === 'mp40') { showMsg('La MP40 esta en la caja de la cima'); return; }
     if (me.level < WLVL[w]) { showMsg(WNAME[w] + ' se desbloquea en nivel ' + WLVL[w]); return; }
   }
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'wep', w }));
@@ -631,7 +630,7 @@ function updateBar() {
   if (key === lastSlotKey) return;
   lastSlotKey = key;
   slotEls.forEach((el, i) => {
-    const w = el.dataset.w, locked = w === gw ? false : (w === 'mp40' ? true : lvl < WLVL[w]);
+    const w = el.dataset.w, locked = w === gw ? false : lvl < WLVL[w];
     el.classList.toggle('sel', w === cw);
     el.classList.toggle('lock', locked);
     drawGunIcon(el.querySelector('canvas').getContext('2d'), w, locked, i + 1);
@@ -694,7 +693,7 @@ function showBoard(m) {
   boardKey = key;
   let rows = '<tr><td>Jugador</td><td>K</td><td>D</td></tr>';
   m.board.forEach(r => { rows += '<tr><td>' + esc(r.name) + '</td><td>' + r.k + '</td><td>' + r.d + '</td></tr>'; });
-  b.innerHTML = '<div class="big">Fin de la ronda</div><div>Siguiente mapa: ' + esc(m.map) + '</div><table>' + rows + '</table><div style="margin-top:12px;opacity:.7">Nueva ronda en unos segundos</div>';
+  b.innerHTML = '<div class="big">Fin de la partida</div><div>Siguiente mapa: ' + esc(m.map) + '</div><table>' + rows + '</table><div style="margin-top:12px;opacity:.7">Nueva partida en unos segundos (todo se reinicia)</div>';
 }
 function onMessage(e) {
   const m = JSON.parse(e.data);
@@ -712,17 +711,18 @@ function onMessage(e) {
     me = m; renderMe();
     if (m.up) {
       SFX.up();
-      showMsg('Nivel ' + m.level + (m.level >= 12 ? ' MAX' : '') + (m.got ? ' · Halo de angel desbloqueado' : '') + (m.level === 3 ? ' · Gato desbloqueado' : ''));
+      showMsg('Nivel ' + m.level + (m.level >= 12 ? ' MAX' : '') + (m.got ? ' · Halo de angel desbloqueado' : '') + (m.level === 2 ? ' · MP40 desbloqueada' : '') + (m.level === 3 ? ' · Gato desbloqueado' : ''));
       const d = pm[me.id]; if (d) { burst(d.x, d.y - 30, 30, ['#ffd23f', '#fff', '#bc8cff'], 7, 40, .1, 3.5); ring(d.x, d.y - 30, '#ffd23f'); }
     }
     if (m.wingsGot) showMsg('Alas de angel desbloqueadas');
     if (m.reset) showMsg('Te vencieron. Nivel reiniciado');
+    if (m.newGame) showMsg('Nueva partida · todo reiniciado');
   } else if (m.type === 'state') {
     state = m; m.ev.forEach(onEv);
     showBoard(m);
     const mm = me && m.players.find(q => q.id === me.id);
     if (mm && me) {
-      document.getElementById('hpn').textContent = 'Vida ' + Math.max(0, Math.ceil(mm.hp)) + ' / ' + mm.maxHp + ' · K ' + me.kills + ' D ' + me.deaths + (m.inter ? '' : ' · Ronda ' + fmt(m.rt));
+      document.getElementById('hpn').textContent = 'Vida ' + Math.max(0, Math.ceil(mm.hp)) + ' / ' + mm.maxHp + ' · K ' + me.kills + ' D ' + me.deaths + (m.inter ? '' : ' · Partida ' + fmt(m.rt));
       updateHUD();
     }
   }
@@ -881,7 +881,7 @@ const http = require('http'), fs = require('fs'), path = require('path');
 const { WebSocketServer } = require('ws');
 
 const W = 1600, H = 900, GROUND = 800, GRAV = 0.5, RGRAV = 0.3, PH = 52;
-const ROUND_MS = 600000, INTER_MS = 8000, MAP_EVERY = 5, PU_EVERY = 10000, BOX_EVERY = 180000, BOX_LIFE = 60000;
+const ROUND_MS = 360000, INTER_MS = 8000, MAP_EVERY = 5, PU_EVERY = 10000, BOX_EVERY = 180000, BOX_LIFE = 60000;   // partidas de 6 minutos
 const FLY_UP = -3, FLY_ACC = 0.7, SPEED_TICKS = 300, ROCK_TICKS = 450, ROCK_CD = 9, MAX_PU = 4;
 const MOVE_SPEED = 5;      // velocidad de los jugadores (antes 4)
 const AIM_RANGE = 350;     // alcance del aimbot de las armas y las rocas (el gato llega a 700)
@@ -898,34 +898,36 @@ const MAX_LVL = 12, MAX_XP = 7200;
 const PU_TYPES = ['shield', 'rocks', 'heal', 'speed'];
 
 // Armas. cd en ticks (33 ms). Municion ilimitada: mag/regen/idle ya no se usan para disparar.
+// La MP40 se desbloquea en nivel 2.
 const WEAPONS = {
   pistol:  { lvl: 1, cd: 8,  mag: 6,  regen: 15, idle: 60, dmg: 5,  range: 2000, pellets: 1, spread: 0 },
   shotgun: { lvl: 4, cd: 16, mag: 2,  regen: 45, idle: 0,  dmg: 3,  range: 300,  pellets: 5, spread: 0.22 },
   machine: { lvl: 6, cd: 3,  mag: 30, regen: 5,  idle: 90, dmg: 2,  range: 2000, pellets: 1, spread: 0.08 },
   sniper:  { lvl: 9, cd: 30, mag: 1,  regen: 60, idle: 0,  dmg: 30, range: 2000, pellets: 1, spread: 0 },
-  mp40:    { lvl: 1, cd: 2,  mag: 30, regen: 5,  idle: 90, dmg: 3,  range: 2000, pellets: 1, spread: 0.06 }
+  mp40:    { lvl: 2, cd: 2,  mag: 30, regen: 5,  idle: 90, dmg: 3,  range: 2000, pellets: 1, spread: 0.06 }
 };
 const WEP_IDS = Object.keys(WEAPONS);
 
-// Caja de armas de la cima: 60% MP40, 15% escopeta, 25% ametralladora. La AWM (sniper) nunca sale.
+// Caja de armas de la cima: 35% escopeta, 65% ametralladora. La AWM (sniper) y la MP40 no salen.
 const BOX_NAMES = { mp40: 'MP40', shotgun: 'M1887', machine: 'Uzi' };
 function rollBoxWeapon() {
-  const r = Math.random();
-  return r < 0.60 ? 'mp40' : r < 0.75 ? 'shotgun' : 'machine';
+  return Math.random() < 0.35 ? 'shotgun' : 'machine';
 }
 // Puede usar el arma w: por nivel, o porque se la dio la caja (p.gw)
 function canUse(p, w) {
   const def = WEAPONS[w];
   if (!def) return false;
   if (w === p.gw) return true;
-  if (w === 'mp40') return false;
   return levelOf(save[p.name].xp) >= def.lvl;
 }
 
 const levelOf = xp => Math.min(MAX_LVL, Math.floor(Math.sqrt(xp / 50)) + 1);
 const loOf = L => 50 * (L - 1) * (L - 1);
 const hiOf = L => 50 * L * L;
-const maxHpOf = lvl => Math.round(100 * 1.6 ** (lvl - 1));
+// Vida: +15% de la base por nivel (nivel 12 = 265). Antes crecia x1.6 por nivel.
+const maxHpOf = lvl => Math.round(100 * (1 + 0.15 * (lvl - 1)));
+// Daño: +8% por nivel del atacante (nivel 12 = x1.88). La ventaja del nivel alto es el arma + algo mas de vida.
+const dmgMulOf = lvl => 1 + 0.08 * (lvl - 1);
 
 const crate = (x, y) => ({ k: 'crate', x, y, w: 40, h: 40 });
 const plat = (x, y, w = 100) => ({ k: 'plat', x, y, w, h: 14 });
@@ -1004,6 +1006,7 @@ function spawn(p) {
   p.shield = 0; p.spd = 0;
   for (const w of WEP_IDS) { p.ammo[w] = WEAPONS[w].mag; p.rg[w] = 0; p.idle[w] = 0; }
   p.rockT = 0; p.cd = 0; p.shootT = 0;
+  if (!canUse(p, p.wep)) p.wep = 'pistol';   // si el arma ya no esta desbloqueada, vuelve la pistola
   p.hp = maxHpOf(levelOf(save[p.name].xp));
 }
 function profile(p, extra = {}) {
@@ -1019,15 +1022,19 @@ function addXp(p, n) {
   s.lvl = L;
   let got = false;
   if (L >= HALO_LEVEL && !s.items.includes('aureola')) { s.items.push('aureola'); s.equip = 'aureola'; got = true; }
+  // Al llegar a nivel 2 te dan la MP40 y te la equipan (puedes volver a la pistola cuando quieras)
+  if (up && L === WEAPONS.mp40.lvl) p.wep = 'mp40';
   dirty = true;
   if (up) { p.hp = maxHpOf(L); p.ws.send(JSON.stringify(profile(p, { up: true, got }))); }
   else p.ws.send(JSON.stringify(profile(p)));
 }
 function hurt(p, dmg, o, ex, ey) {
   if (p.shield) { p.shield = 0; ev.push({ t: 'block', x: ex, y: ey }); return; }
+  const base = dmg;
+  if (o && save[o.name]) dmg = dmg * dmgMulOf(levelOf(save[o.name].xp));
   p.hp -= dmg;
   ev.push({ t: 'hit', id: p.id, x: ex, y: ey, d: dmg });
-  if (o) addXp(o, dmg >= 20 ? 5 : 2);
+  if (o) addXp(o, base >= 20 ? 5 : 2);
   if (p.hp <= 0) {
     ev.push({ t: 'ko', x: p.x, y: p.y - 30 });
     ev.push({ t: 'kill', txt: (o ? o.name : 'Alguien') + ' derribo a ' + p.name });
@@ -1110,12 +1117,23 @@ function broadcastWorld() {
   const msg = worldMsg();
   for (const p of players.values()) if (p.ws.readyState === 1) p.ws.send(msg);
 }
-function startRound() {
+// Reinicia el progreso de TODOS los jugadores (tambien los desconectados): xp, nivel, objetos, alas, kills y muertes.
+function resetAll() {
+  for (const k of Object.keys(save)) save[k] = { xp: 0, lvl: 1, items: [], equip: '', wings: false, kills: 0, deaths: 0 };
+  dirty = true;
+}
+function startRound(fullReset) {
   inter = false; roundEnd = Date.now() + ROUND_MS;
   if (pendingMap) { pendingMap = false; deathsSinceMap = 0; applyMap(mapIdx + 1); broadcastWorld(); }
-  for (const p of players.values()) { p.k = 0; p.d = 0; spawn(p); }
+  if (fullReset) resetAll();
+  for (const p of players.values()) {
+    p.k = 0; p.d = 0;
+    p.gw = ''; p.wep = 'pistol';
+    spawn(p);
+    if (fullReset && p.ws.readyState === 1) p.ws.send(JSON.stringify(profile(p, { newGame: true })));
+  }
   rocks = []; mice = []; pu = [];
-  for (const p of players.values()) { p.gw = ''; if (!canUse(p, p.wep)) p.wep = 'pistol'; }
+  puAt = Date.now() + PU_EVERY; boxAt = Date.now() + BOX_EVERY;
   // caja de armas en la cima con arma al azar
   mpBox = SUMMIT ? { x: SUMMIT.x, y: SUMMIT.y, w: rollBoxWeapon() } : null;
   if (mpBox) ev.push({ t: 'announce', rb: 1, txt: '¡Una caja de armas acaba de aparecer en la cima!' });
@@ -1131,7 +1149,7 @@ function pickup(p, u) {
   }
   if (u.t === 'shield') p.shield = 1;
   else if (u.t === 'rocks') p.rockT = ROCK_TICKS;
-  else if (u.t === 'heal') { const mx = maxHpOf(levelOf(save[p.name].xp)); p.hp = Math.min(mx, p.hp + 40); }
+  else if (u.t === 'heal') { const mx = maxHpOf(levelOf(save[p.name].xp)); p.hp = Math.min(mx, p.hp + Math.round(mx * 0.3)); }
   else if (u.t === 'speed') p.spd = SPEED_TICKS;
   ev.push({ t: 'pickup', x: u.x, y: GROUND - 20 });
   return true;
@@ -1329,12 +1347,12 @@ function broadcastState(now) {
   for (const p of players.values()) if (p.ws.readyState === 1) p.ws.send(state);
 }
 
-startRound();
+startRound(false);   // al arrancar el servidor NO se borra el progreso guardado
 
 setInterval(() => {
   const now = Date.now();
   if (!inter && now >= roundEnd) { inter = true; interEnd = now + INTER_MS; }
-  else if (inter && now >= interEnd) startRound();
+  else if (inter && now >= interEnd) startRound(true);   // cada partida nueva reinicia todo
   if (!inter) gameTick(now);
   broadcastState(now);
 }, 33);
