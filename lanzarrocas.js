@@ -5,7 +5,7 @@ const HTML = `<!DOCTYPE html>
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Lanzarrocas</title>
 <style>
   body { margin: 0; background: #0d1117; color: #e6edf3; font-family: system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -52,6 +52,40 @@ const HTML = `<!DOCTYPE html>
   #login input { font-size: 18px; padding: 10px; border-radius: 10px; border: 1px solid #30363d; background: #161b22; color: #fff; width: 220px; text-align: center; }
   #login button { width: 220px; height: 44px; font-size: 16px; border-radius: 10px; border: 0; background: #2d333b; color: #fff; }
   #login .err { color: #f85149; font-size: 13px; min-height: 16px; }
+
+  #tools { display: flex; gap: 6px; justify-content: center; padding: 0 10px 6px; flex-wrap: wrap; }
+  #rot { display: none; text-align: center; font-size: 12px; opacity: .7; padding: 2px 10px; }
+  button.mv.fire { background: #5a2323; }
+  @media (orientation: portrait) { #rot { display: block; } }
+  @media (orientation: landscape) and (max-height: 700px) {
+    html, body { height: 100%; overflow: hidden; }
+    canvas#c { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(100vw, 177.78vh); height: min(100vh, 56.25vw); z-index: 0; }
+    #hud { position: fixed; top: 0; left: 0; right: 190px; padding: 4px 10px 0 max(10px, env(safe-area-inset-left)); z-index: 4; pointer-events: none; text-shadow: 0 1px 3px #000; }
+    #who { pointer-events: auto; }
+    #top { font-size: 12px; gap: 8px; }
+    #xp { height: 4px; margin-top: 3px; }
+    #tools { position: fixed; top: 4px; right: max(8px, env(safe-area-inset-right)); z-index: 6; padding: 0; gap: 4px; flex-wrap: nowrap; }
+    .tool { height: 30px; font-size: 11px; padding: 0 8px; opacity: .85; }
+    #kf { top: 40px; }
+    #msg { font-size: 18px; top: 14%; }
+    #msg.rb { font-size: 20px; }
+    #bar { position: fixed; bottom: 6px; left: 50%; transform: translateX(-50%); z-index: 5; padding: 0; gap: 4px; flex-wrap: nowrap; pointer-events: none; }
+    .slot { pointer-events: auto; width: 42px; height: 42px; opacity: .9; }
+    .slot canvas { width: 34px; height: 34px; }
+    #eqinfo { position: fixed; bottom: 52px; left: 50%; transform: translateX(-50%); padding: 0; font-size: 11px; text-shadow: 0 1px 3px #000; pointer-events: none; z-index: 4; white-space: nowrap; }
+    #btns { position: fixed; left: 0; right: 0; bottom: 0; padding: 0 max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left)); z-index: 4; pointer-events: none; }
+    #btns .g { pointer-events: auto; gap: 8px; }
+    button.mv { width: 74px; height: 62px; opacity: .6; }
+    #invp { display: none; position: fixed; top: 40px; right: 8px; width: 250px; max-height: calc(100vh - 110px); overflow: auto; background: rgba(13,17,23,.94); border: 1px solid #30363d; border-radius: 12px; padding: 8px; z-index: 7; }
+    #invp.open { display: block; }
+    #inv { padding: 0 0 6px; }
+    #invinfo { padding: 0; }
+    #zwrap { left: auto; right: max(12px, env(safe-area-inset-right)); bottom: 80px; justify-content: flex-end; z-index: 4; }
+    #zw { width: 72px; height: 72px; opacity: .85; }
+    #zc { top: 12px; left: 12px; right: 12px; bottom: 12px; font-size: 7px; }
+    #zc b { font-size: 12px; }
+    #login { gap: 6px; }
+  }
 </style>
 </head>
 <body>
@@ -60,7 +94,7 @@ const HTML = `<!DOCTYPE html>
   <div id="xp"><div id="xpf"></div></div>
 </div>
 <canvas id="c" width="800" height="450"></canvas>
-<div id="msg"></div>
+<div id="rot">Gira el telefono para jugar en horizontal</div><div id="msg"></div>
 <div id="kf"></div>
 <div id="board"></div>
 <div id="login">
@@ -75,7 +109,7 @@ const HTML = `<!DOCTYPE html>
   <button class="slot" data-w="machine"><canvas width="40" height="40"></canvas></button>
   <button class="slot" data-w="sniper"><canvas width="40" height="40"></canvas></button>
   <button class="slot" data-w="mp40"><canvas width="40" height="40"></canvas></button>
-  <button id="bbag" class="tool">Mochila</button>
+</div><div id="tools"><button id="bfs" class="tool">Pantalla completa</button><button id="bbag" class="tool">Mochila</button>
   <button id="bsnd" class="tool">Sonido: on</button>
 </div>
 <div id="btns">
@@ -83,10 +117,10 @@ const HTML = `<!DOCTYPE html>
     <button class="mv" id="bl"><svg viewBox="0 0 24 24"><polygon points="16,4 6,12 16,20"/></svg></button>
     <button class="mv" id="br"><svg viewBox="0 0 24 24"><polygon points="8,4 18,12 8,20"/></svg></button>
   </div>
-  <button class="mv" id="bj"><svg viewBox="0 0 24 24"><polygon points="4,17 12,6 20,17"/></svg></button>
+  <div class="g"><button class="mv fire" id="bf"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="10" fill="none" stroke="#fff" stroke-width="2"/></svg></button><button class="mv" id="bj"><svg viewBox="0 0 24 24"><polygon points="4,17 12,6 20,17"/></svg></button></div>
 </div>
-<div id="inv"></div>
-<div id="invinfo"></div>
+<div id="invp"><div id="inv"></div>
+<div id="invinfo"></div></div>
 <div id="eqinfo">Arma: Glock</div>
 <div id="zwrap"><div id="zw"><div id="zr"></div><div id="zc"><span>ZOOM</span><b id="zv">x1.0</b></div><div id="zm"></div></div></div>
 
@@ -201,7 +235,7 @@ document.getElementById('bsnd').textContent = 'Sonido: ' + (sndOn ? 'on' : 'off'
 
 /* ---------- Mochila ---------- */
 document.getElementById('bbag').addEventListener('click', () => {
-  document.getElementById('inv').classList.toggle('open');
+  document.getElementById('inv').classList.toggle('open'); document.getElementById('invp').classList.toggle('open');
   document.getElementById('invinfo').classList.toggle('open');
 });
 
@@ -743,7 +777,7 @@ addEventListener('keyup', e => { if (keys[e.key]) { inp[keys[e.key]] = false; se
 /* ---------- Disparo: el servidor corrige la puntería (aimbot) ---------- */
 // La direccion horizontal es la de la personita (como la roca). El dedo solo inclina
 // el tiro hacia arriba o abajo. Si hay un enemigo cerca, el servidor apunta solo.
-let firing = false, fireId = null, ptr = null;
+let firing = false, fireId = null, ptr = null, fbtn = false;
 function faceDir() {
   if (inp.r && !inp.l) return 1;
   if (inp.l && !inp.r) return -1;
@@ -762,7 +796,7 @@ function aimFrom(pt) {
 }
 function sendFire() {
   if (!(ws && ws.readyState === 1 && me)) return;
-  const a = aimFrom(ptr);
+  const a = (fbtn && !firing) ? (faceDir() > 0 ? 0 : Math.PI) : aimFrom(ptr);
   if (a === null) return;
   ws.send(JSON.stringify({ type: 'fire', a }));
 }
@@ -772,9 +806,39 @@ cv.addEventListener('pointerdown', e => {
 });
 cv.addEventListener('pointermove', e => { if (firing && e.pointerId === fireId) ptr = { clientX: e.clientX, clientY: e.clientY }; });
 ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, e => { if (e.pointerId === fireId) firing = false; }));
-setInterval(() => { if (firing) sendFire(); }, 33);
+setInterval(() => { if (firing || fbtn) sendFire(); }, 33);
+
+/* ---------- Boton de disparo, pantalla completa, cerrar mochila ---------- */
+(function () {
+  const b = document.getElementById('bf');
+  const on = e => { e.preventDefault(); fbtn = true; sendFire(); };
+  const off = e => { e.preventDefault(); fbtn = false; };
+  b.addEventListener('pointerdown', on);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, off));
+  const land = () => matchMedia('(orientation: landscape) and (max-height: 700px)').matches;
+  cv.addEventListener('pointerdown', () => {
+    if (!land()) return;
+    ['inv', 'invinfo', 'invp'].forEach(i => document.getElementById(i).classList.remove('open'));
+  });
+  document.getElementById('bfs').addEventListener('click', () => {
+    try {
+      if (document.fullscreenElement) { document.exitFullscreen(); return; }
+      const r = document.documentElement.requestFullscreen();
+      Promise.resolve(r).then(() => screen.orientation && screen.orientation.lock ? screen.orientation.lock('landscape') : 0).catch(() => {});
+    } catch (e) {}
+  });
+})();
 
 /* ---------- Prediccion de tu personita ---------- */
+function cHit(x, y, s) { return x - 9 < s.x + s.w && x + 9 > s.x && y - 52 < s.y + s.h && y > s.y; }
+function sideBlock(nx, y) {
+  const sd = structs.filter(s => s.solid !== false && s.k !== 'plat' && s.k !== 'roof');
+  const blk = sd.filter(s => cHit(nx, y, s));
+  if (!blk.length) return nx;
+  const top = Math.min(...blk.map(s => s.y)), dh = y - top;
+  if (dh > 0 && dh <= 64 && !sd.some(s => cHit(nx, top, s))) return nx;
+  return null;
+}
 const pred = { x: null, y: null };
 let lastNow = performance.now();
 function stepPred(now) {
@@ -784,7 +848,7 @@ function stepPred(now) {
   if (!mp) return;
   if (pred.x === null) { pred.x = mp.x; pred.y = mp.y; return; }
   const vx = ((inp.r ? 5 : 0) - (inp.l ? 5 : 0)) * dt * (mp.spd ? 1.6 : 1);
-  pred.x = Math.max(10, Math.min(W - 10, pred.x + vx));
+  { const nx0 = Math.max(10, Math.min(W - 10, pred.x + vx)); if (!vx || sideBlock(nx0, mp.y) !== null) pred.x = nx0; }
   const diff = mp.x - pred.x;
   pred.x += Math.abs(diff) > 60 ? diff : diff * 0.15;
   pred.y += (mp.y - pred.y) * 0.5;
@@ -930,7 +994,7 @@ const maxHpOf = lvl => Math.round(100 * (1 + 0.15 * (lvl - 1)));
 const dmgMulOf = lvl => 1 + 0.08 * (lvl - 1);
 
 const crate = (x, y) => ({ k: 'crate', x, y, w: 40, h: 40 });
-const plat = (x, y, w = 100) => ({ k: 'plat', x, y, w, h: 14 });
+const plat = (x, y, w = 120) => ({ k: 'plat', x, y, w, h: 16 });
 const BASE_STRUCTS = [
   { k: 'tree', x: 420, y: GROUND, solid: false },
   { k: 'tree', x: 1010, y: GROUND, solid: false },
@@ -949,9 +1013,10 @@ const BASE_STRUCTS = [
   { k: 'stone', x: 1150, y: 708, w: 20, h: 30 },
   { k: 'stone', x: 1330, y: 708, w: 20, h: 92 },
   // parkour dificil hacia la cima (hace falta doble salto)
-  plat(500, 350, 44), plat(330, 275, 40), plat(170, 200, 40), plat(30, 125, 40),
-  Object.assign(plat(200, 60, 110), { summit: true }),
+  plat(500, 350, 60), plat(330, 275, 56), plat(170, 200, 56), plat(30, 125, 56),
+  Object.assign(plat(200, 60, 130), { summit: true }),
   crate(1500, 760), crate(1540, 760), crate(1540, 720),
+  crate(300, 760), crate(620, 760), crate(1060, 760), plat(1400, 650, 120),   // coberturas y plataforma extra
 ];
 const MOVER_BASE = [
   { x0: 300, y0: 560, w: 110, h: 14, ax: 1, ay: 0, amp: 260, sp: 0.5, ph: 0 },
@@ -1203,10 +1268,11 @@ function gameTick(now) {
     const sp = p.spd ? 1.6 : 1;
     const vx = ((p.inp.r ? MOVE_SPEED : 0) - (p.inp.l ? MOVE_SPEED : 0)) * sp;
     if (vx) p.dir = Math.sign(vx);
+    if (p.jb > 0) { p.jb--; if (p.on) { p.jb = 0; p.jreq = true; } }   // salto adelantado
     if (p.jreq) {
       p.jreq = false;
-      if (p.on) { p.vy = -10; p.on = false; p.jc = 1; p.rid = null; ev.push({ t: 'jump', x: p.x, y: p.y }); }
-      else if ((p.jc || 0) < 2) { p.vy = -9; p.jc = 2; ev.push({ t: 'jump', x: p.x, y: p.y - 20 }); }
+      if (p.on || p.coy > 0) { p.vy = -10; p.on = false; p.coy = 0; p.jc = 1; p.rid = null; ev.push({ t: 'jump', x: p.x, y: p.y }); }
+      else if ((p.jc || 0) < 2) { p.vy = -9; p.jc = 2; ev.push({ t: 'jump', x: p.x, y: p.y - 20 }); } else p.jb = 6;
     }
     if (p.on && p.rid) { p.x += p.rid.x - p.rid.px; p.y += p.rid.y - p.rid.py; }
 
@@ -1225,14 +1291,16 @@ function gameTick(now) {
     let ny = p.y + p.vy;
     if (ny < 40) { ny = 40; p.vy = 0; }
     p.on = false;
-    const overX = s => p.x + 9 > s.x && p.x - 9 < s.x + s.w;
+    const overX = s => p.x + 12 > s.x && p.x - 12 < s.x + s.w;   // borde permisivo al aterrizar
+    if (p.vy < 0) for (const s of SIDE) if (p.x + 9 > s.x && p.x - 9 < s.x + s.w && p.y - PH >= s.y + s.h - 0.01 && ny - PH < s.y + s.h) { ny = s.y + s.h + PH; p.vy = 0; }   // techo de cajas/piedra
     if (p.vy >= 0) {
       let landY = null, landObj = null;
-      for (const s of SOLIDS) if (overX(s) && p.y <= s.y + 0.01 && ny >= s.y && (landY === null || s.y < landY)) { landY = s.y; landObj = s; }
+      for (const s of SOLIDS) if (overX(s) && p.y <= s.y + 10 && ny >= s.y && (landY === null || s.y < landY)) { landY = s.y; landObj = s; }
       if (landY === null && ny >= GROUND) { landY = GROUND; landObj = null; }
       if (landY !== null) { ny = landY; p.vy = 0; p.on = true; p.jc = 0; p.rid = landObj && landObj.mv ? landObj : null; }
     }
     if (!p.on) p.rid = null;
+    if (p.on) p.coy = 6; else if (p.coy > 0) p.coy--;   // coyote time
     p.y = ny;
 
     if (p.cd > 0) p.cd--;
