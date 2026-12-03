@@ -72,6 +72,7 @@ const HTML = `<!DOCTYPE html>
   <button class="slot" data-w="shotgun"><canvas width="40" height="40"></canvas></button>
   <button class="slot" data-w="machine"><canvas width="40" height="40"></canvas></button>
   <button class="slot" data-w="sniper"><canvas width="40" height="40"></canvas></button>
+  <button class="slot" data-w="mp40"><canvas width="40" height="40"></canvas></button>
   <button id="bbag" class="tool">Mochila</button>
   <button id="bsnd" class="tool">Sonido: on</button>
 </div>
@@ -84,7 +85,7 @@ const HTML = `<!DOCTYPE html>
 </div>
 <div id="inv"></div>
 <div id="invinfo"></div>
-<div id="eqinfo">Arma: Pistola</div>
+<div id="eqinfo">Arma: Glock</div>
 <div id="zwrap"><div id="zw"><div id="zr"></div><div id="zc"><span>ZOOM</span><b id="zv">x1.0</b></div><div id="zm"></div></div></div>
 
 <script>
@@ -93,10 +94,10 @@ let W = 1600, H = 900, GROUND = 800, structs = [], camX = 0, camY = 0;
 const NAMES = { gorra: 'Gorra', copa: 'Copa', lazo: 'Lazo', corona: 'Corona', casco: 'Casco', aureola: 'Aureola', banana: 'Banana', pez: 'Pez', queso: 'Queso', pato: 'Pato', papa: 'Papa', banera: 'Bañera' };
 const RAR = { gorra: 'común', copa: 'común', lazo: 'común', corona: 'raro', casco: 'raro', aureola: 'raro', banana: 'absurdo', pez: 'absurdo', queso: 'absurdo', pato: 'absurdo', papa: 'absurdo', banera: 'absurdo' };
 const RCOL = { 'común': '#8b949e', raro: '#58a6ff', absurdo: '#d946ef' };
-const WNAME = { pistol: 'Pistola', shotgun: 'Escopeta', machine: 'Ametralladora', sniper: 'Rifle' };
-const WLVL = { pistol: 1, shotgun: 4, machine: 6, sniper: 9 };
-const WMAG = { pistol: 6, shotgun: 2, machine: 30, sniper: 1 };
-const WIDS = ['pistol', 'shotgun', 'machine', 'sniper'];
+const WNAME = { pistol: 'Glock', shotgun: 'M1887', machine: 'Uzi', sniper: 'AWM', mp40: 'MP40' };
+const WLVL = { pistol: 1, shotgun: 4, machine: 6, sniper: 9, mp40: 1 };
+const WMAG = { pistol: 6, shotgun: 2, machine: 30, sniper: 1, mp40: 30 };
+const WIDS = ['pistol', 'shotgun', 'machine', 'sniper', 'mp40'];
 
 function esc(s) { return String(s).replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' })[c]); }
 function fmt(s) { s = Math.max(0, s | 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
@@ -157,6 +158,13 @@ const SFX = {
     lastMachine = n;
     noise(.05, .09, 4500, 700, 'lowpass');
     tone(130, .05, 'square', .035, -70);
+  },
+  mp40: () => {
+    const n = performance.now();
+    if (n - lastMachine < 30) return;
+    lastMachine = n;
+    noise(.05, .1, 5200, 800, 'lowpass');
+    tone(160, .05, 'square', .035, -80);
   },
   shotgun: () => {
     noise(.35, .28, 3500, 140, 'lowpass');
@@ -272,18 +280,20 @@ function drawRock(c, x, y, r, a, gold) {
 /* ---------- Armas (dibujo) ---------- */
 function drawGunIcon(c, w, locked, num) {
   c.clearRect(0, 0, 40, 40);
-  c.save(); c.translate(20, 20); c.scale(1.3, 1.3);
-  c.fillStyle = locked ? '#484f58' : '#c9d1d9'; c.strokeStyle = '#0d1117'; c.lineWidth = 1;
+  c.save(); c.translate(20, 15); c.scale(1.1, 1.1);
+  c.fillStyle = locked ? '#484f58' : '#c9d1d9';
   if (w === 'pistol') { c.fillRect(-9, -4, 15, 5); c.fillRect(-9, 1, 4, 7); }
   else if (w === 'machine') { c.fillRect(-12, -4, 24, 5); c.fillRect(-2, 1, 4, 8); c.fillRect(-12, 1, 7, 3); }
   else if (w === 'shotgun') { c.fillRect(-12, -5, 24, 3); c.fillRect(-12, -1, 24, 3); c.fillRect(-4, 2, 6, 5); }
+  else if (w === 'mp40') { c.fillRect(-11, -4, 22, 4); c.fillRect(-11, -1, 6, 4); c.fillRect(-1, 0, 3, 10); }
   else { c.fillRect(-14, -2, 28, 3); c.fillRect(-4, -6, 10, 4); }
   c.restore();
   c.fillStyle = '#8b949e'; c.font = 'bold 9px system-ui'; c.textAlign = 'left'; c.fillText(String(num), 3, 10);
+  c.font = 'bold 8px system-ui'; c.textAlign = 'center'; c.fillText(WNAME[w], 20, 37);
 }
 function drawGun(x, y, a, w) {
-  const L = { pistol: 12, machine: 18, shotgun: 16, sniper: 24 }[w] || 12;
-  const T = { pistol: 3.5, machine: 4.5, shotgun: 5, sniper: 2.5 }[w] || 3;
+  const L = { pistol: 12, machine: 18, shotgun: 16, sniper: 24, mp40: 16 }[w] || 12;
+  const T = { pistol: 3.5, machine: 4.5, shotgun: 5, sniper: 2.5, mp40: 4 }[w] || 3;
   ctx.lineCap = 'butt'; ctx.strokeStyle = '#2b2f36'; ctx.lineWidth = T;
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); ctx.stroke();
   ctx.lineCap = 'round';
@@ -357,6 +367,19 @@ function drawPU(x, y, t) {
   ctx.restore();
 }
 function drawMover(m) { drawStruct({ k: 'plat', x: m.x, y: m.y, w: m.w, h: m.h }); }
+function drawMpBox(x, y, now) {
+  const c = ctx, b = Math.sin(now / 250) * 3;
+  c.save(); c.translate(x, y);
+  c.fillStyle = 'rgba(255,210,63,.18)'; c.fillRect(-6, -y, 12, y - 30);
+  const g = c.createRadialGradient(0, -20, 2, 0, -20, 45);
+  g.addColorStop(0, 'rgba(255,210,63,.55)'); g.addColorStop(1, 'rgba(255,210,63,0)');
+  c.fillStyle = g; c.fillRect(-45, -65, 90, 90);
+  c.translate(0, b);
+  c.fillStyle = '#2b2f36'; c.strokeStyle = '#ffd23f'; c.lineWidth = 2.5;
+  c.fillRect(-16, -28, 32, 24); c.strokeRect(-16, -28, 32, 24);
+  c.fillStyle = '#ffd23f'; c.font = 'bold 11px system-ui'; c.textAlign = 'center'; c.fillText('MP40', 0, -12);
+  c.restore();
+}
 
 /* ---------- Fondo ---------- */
 const bg = document.createElement('canvas'); bg.width = 1600; bg.height = 900;
@@ -451,10 +474,11 @@ const WFX = {
   machine: { fl: 7,  n: 2,  sp: 5,  sh: 0,  spread: 0.6, cas: '#d4a017', cs: 1.6 },
   shotgun: { fl: 17, n: 10, sp: 9,  sh: 6,  spread: 0.9, cas: '#c1121f', cs: 3 },
   sniper:  { fl: 14, n: 8,  sp: 11, sh: 9,  spread: 0.3, cas: '#d4a017', cs: 2.6 },
+  mp40:    { fl: 7,  n: 2,  sp: 5,  sh: 0,  spread: 0.5, cas: '#d4a017', cs: 1.6 },
 };
 // Color y grosor del rastro de cada bala
-const TC = { pistol: '#fff3b0', machine: '#ffd9a0', shotgun: '#ffb86b', sniper: '#aee2ff' };
-const TW = { pistol: 2, machine: 1.6, shotgun: 1.2, sniper: 3 };
+const TC = { pistol: '#fff3b0', machine: '#ffd9a0', shotgun: '#ffb86b', sniper: '#aee2ff', mp40: '#ffe27a' };
+const TW = { pistol: 2, machine: 1.6, shotgun: 1.2, sniper: 3, mp40: 1.6 };
 
 const pm = {};
 function onEv(e) {
@@ -485,6 +509,7 @@ function onEv(e) {
   else if (e.t === 'ground') burst(e.x, e.y, 7, ['#a37c4b', '#c9a26b', '#7a5a33'], 3, 20, .1, 3);
   else if (e.t === 'jump') { burst(e.x, e.y, 6, ['#c9a26b', '#e8d3a9'], 2, 16, .05, 3); SFX.jump(); }
   else if (e.t === 'mshot') { burst(e.x, e.y, 3, ['#e88aa0', '#9aa0a6'], 1.5, 10, .02, 2); SFX.mouse(); }
+  else if (e.t === 'announce') { showMsg(e.txt); }
   else if (e.t === 'kill') { const kf = document.getElementById('kf'); kf.textContent = e.txt; kf.style.opacity = 1; clearTimeout(kf._t); kf._t = setTimeout(() => kf.style.opacity = 0, 2500); }
 }
 
@@ -581,25 +606,27 @@ function curWep() {
   const mp = me && state.players.find(p => p.id === me.id);
   return mp && mp.wep ? mp.wep : 'pistol';
 }
+function hasMp() { const mp = me && state.players.find(p => p.id === me.id); return !!(mp && mp.mp); }
 function selectWep(w) {
   if (!me) return;
-  if (me.level < WLVL[w]) { showMsg(WNAME[w] + ' se desbloquea en nivel ' + WLVL[w]); return; }
+  if (w === 'mp40') { if (!hasMp()) { showMsg('La MP40 esta en la caja de la cima'); return; } }
+  else if (me.level < WLVL[w]) { showMsg(WNAME[w] + ' se desbloquea en nivel ' + WLVL[w]); return; }
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'wep', w }));
 }
 slotEls.forEach(el => el.addEventListener('click', () => selectWep(el.dataset.w)));
 addEventListener('keydown', e => {
   if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
   const n = parseInt(e.key, 10);
-  if (n >= 1 && n <= 4) selectWep(WIDS[n - 1]);
+  if (n >= 1 && n <= 5) selectWep(WIDS[n - 1]);
 });
 
 function updateBar() {
-  const lvl = me ? me.level : 1, cw = curWep();
-  const key = lvl + cw;
+  const lvl = me ? me.level : 1, cw = curWep(), hm = hasMp();
+  const key = lvl + cw + hm;
   if (key === lastSlotKey) return;
   lastSlotKey = key;
   slotEls.forEach((el, i) => {
-    const w = el.dataset.w, locked = lvl < WLVL[w];
+    const w = el.dataset.w, locked = w === 'mp40' ? !hm : lvl < WLVL[w];
     el.classList.toggle('sel', w === cw);
     el.classList.toggle('lock', locked);
     drawGunIcon(el.querySelector('canvas').getContext('2d'), w, locked, i + 1);
@@ -798,6 +825,7 @@ function draw(now) {
   structs.forEach(drawStruct);
   for (const m of state.movers || []) drawMover(m);
   for (const u of state.pu || []) drawPU(u.x, GROUND, u.t);
+  if (state.mpb) drawMpBox(state.mpb.x, state.mpb.y, now);
   for (const p of state.players) {
     const isMe = me && p.id === me.id;
     const d = pm[p.id] || (pm[p.id] = { x: p.x, y: p.y, phase: 0, flash: 0 });
@@ -868,7 +896,8 @@ const WEAPONS = {
   pistol:  { lvl: 1, cd: 8,  mag: 6,  regen: 15, idle: 60, dmg: 5,  range: 2000, pellets: 1, spread: 0 },
   shotgun: { lvl: 4, cd: 16, mag: 2,  regen: 45, idle: 0,  dmg: 3,  range: 300,  pellets: 5, spread: 0.22 },
   machine: { lvl: 6, cd: 3,  mag: 30, regen: 5,  idle: 90, dmg: 2,  range: 2000, pellets: 1, spread: 0.08 },
-  sniper:  { lvl: 9, cd: 30, mag: 1,  regen: 60, idle: 0,  dmg: 30, range: 2000, pellets: 1, spread: 0 }
+  sniper:  { lvl: 9, cd: 30, mag: 1,  regen: 60, idle: 0,  dmg: 30, range: 2000, pellets: 1, spread: 0 },
+  mp40:    { lvl: 1, cd: 2,  mag: 30, regen: 5,  idle: 90, dmg: 3,  range: 2000, pellets: 1, spread: 0.06 }
 };
 const WEP_IDS = Object.keys(WEAPONS);
 
@@ -896,6 +925,9 @@ const BASE_STRUCTS = [
   { k: 'roof', x: 1150, y: 690, w: 200, h: 18 },
   { k: 'stone', x: 1150, y: 708, w: 20, h: 30 },
   { k: 'stone', x: 1330, y: 708, w: 20, h: 92 },
+  // parkour dificil hacia la cima (hace falta doble salto)
+  plat(500, 350, 44), plat(330, 275, 40), plat(170, 200, 40), plat(30, 125, 40),
+  Object.assign(plat(200, 60, 110), { summit: true }),
   crate(1500, 760), crate(1540, 760), crate(1540, 720),
 ];
 const MOVER_BASE = [
@@ -906,7 +938,7 @@ const MOVER_BASE = [
 const mirror = s => Object.assign({}, s, { x: W - s.x - (s.w || 0) });
 const MAP_NAMES = ['Mapa normal', 'Mapa espejo'];
 
-let STRUCTS = BASE_STRUCTS, MOVERS = [], SOLIDS = [], SIDE = [], mapIdx = 0, pendingMap = false, deathsSinceMap = 0;
+let STRUCTS = BASE_STRUCTS, MOVERS = [], SOLIDS = [], SIDE = [], mapIdx = 0, pendingMap = false, deathsSinceMap = 0, SUMMIT = null;
 function applyMap(i) {
   mapIdx = i % 2;
   STRUCTS = mapIdx ? BASE_STRUCTS.map(mirror) : BASE_STRUCTS;
@@ -916,6 +948,8 @@ function applyMap(i) {
   });
   SOLIDS = STRUCTS.filter(s => s.solid !== false).concat(MOVERS);
   SIDE = SOLIDS.filter(s => s.k !== 'plat' && s.k !== 'roof');
+  const sm = STRUCTS.find(s => s.summit);
+  SUMMIT = sm ? { x: sm.x + sm.w / 2, y: sm.y } : null;
 }
 applyMap(0);
 
@@ -929,7 +963,7 @@ const server = http.createServer((req, res) => {
 });
 const wss = new WebSocketServer({ server });
 
-let nextId = 1, ev = [], rocks = [], mice = [], pu = [], roundEnd = 0, inter = false, interEnd = 0;
+let nextId = 1, ev = [], rocks = [], mice = [], pu = [], roundEnd = 0, inter = false, interEnd = 0, mpBox = null;
 let puAt = Date.now() + PU_EVERY, boxAt = Date.now() + BOX_EVERY;
 const players = new Map();
 
@@ -937,6 +971,7 @@ function initGun(p) {
   p.wep = 'pistol'; p.ammo = {}; p.rg = {}; p.idle = {};
   for (const w of WEP_IDS) { p.ammo[w] = WEAPONS[w].mag; p.rg[w] = 0; p.idle[w] = 0; }
   p.rockT = 0; p.cd = 0; p.aimA = 0; p.shootT = 0;
+  p.mp40 = false;
 }
 function spawn(p) {
   let x = 40;
@@ -1032,6 +1067,7 @@ function fire(p, a) {
   }
   const w = WEAPONS[p.wep];
   if (!w || levelOf(save[p.name].xp) < w.lvl) return;
+  if (p.wep === 'mp40' && !p.mp40) return;
   a = autoAim(p, a);
   p.aimA = a;
   p.dir = Math.cos(a) >= 0 ? 1 : -1;
@@ -1055,6 +1091,9 @@ function startRound() {
   if (pendingMap) { pendingMap = false; deathsSinceMap = 0; applyMap(mapIdx + 1); broadcastWorld(); }
   for (const p of players.values()) { p.k = 0; p.d = 0; spawn(p); }
   rocks = []; mice = []; pu = [];
+  for (const p of players.values()) { p.mp40 = false; if (p.wep === 'mp40') p.wep = 'pistol'; }
+  mpBox = SUMMIT ? { x: SUMMIT.x, y: SUMMIT.y } : null;
+  if (mpBox) ev.push({ t: 'announce', txt: '¡Ha aparecido una MP40 en la cima!' });
 }
 function pickup(p, u) {
   if (u.t === 'box') {
@@ -1101,7 +1140,7 @@ wss.on('connection', ws => {
     else if (m.type === 'fire') fire(p, Number(m.a) || 0);
     else if (m.type === 'wep') {
       const w = WEAPONS[m.w];
-      if (w && levelOf(save[p.name].xp) >= w.lvl) p.wep = m.w;
+      if (w && levelOf(save[p.name].xp) >= w.lvl && (m.w !== 'mp40' || p.mp40)) p.wep = m.w;
     }
     else if (m.type === 'equip' && save[p.name].items.includes(m.item)) {
       save[p.name].equip = m.item; dirty = true; ws.send(JSON.stringify(profile(p)));
@@ -1169,6 +1208,14 @@ function gameTick(now) {
         p.idle[w]++;
         if (ws2.idle && p.idle[w] >= ws2.idle) p.ammo[w] = ws2.mag;
       } else { p.rg[w] = 0; p.idle[w] = 0; }
+    }
+
+    // caja de la MP40 en la cima: el primero que llega se la lleva
+    if (mpBox && Math.abs(p.x - mpBox.x) < 28 && Math.abs(p.y - mpBox.y) < 40) {
+      p.mp40 = true; p.wep = 'mp40';
+      ev.push({ t: 'pickup', x: mpBox.x, y: mpBox.y - 20 });
+      ev.push({ t: 'announce', txt: p.name + ' consiguio la MP40' });
+      mpBox = null;
     }
 
     if (p.y > GROUND - 120) {
@@ -1242,12 +1289,13 @@ function broadcastState(now) {
     type: 'state', ev, inter, board, map: MAP_NAMES[mapIdx],
     rt: inter ? 0 : Math.max(0, Math.round((roundEnd - now) / 1000)),
     pu: pu.map(u => ({ x: u.x, t: u.t })),
+    mpb: mpBox,
     movers: MOVERS.map(m => ({ x: m.x, y: m.y, w: m.w, h: m.h })),
     players: [...players.values()].map(p => ({
       id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp, maxHp: maxHpOf(levelOf(save[p.name].xp)),
       dir: p.dir, on: p.on, level: levelOf(save[p.name].xp), hat: save[p.name].equip || '',
       shield: p.shield, spd: p.spd, wings: !!save[p.name].wings,
-      wep: p.wep, ammo: p.ammo[p.wep], aim: p.aimA, sh: p.shootT > 0 ? 1 : 0,
+      wep: p.wep, mp: p.mp40 ? 1 : 0, ammo: p.ammo[p.wep], aim: p.aimA, sh: p.shootT > 0 ? 1 : 0,
       rock: p.rockT > 0 ? 1 : 0, rockS: Math.ceil(p.rockT * 0.033),
     })),
     rocks: rocks.map(r => ({ x: r.x, y: r.y, g: r.k > 1 ? 1 : 0 })),
