@@ -41,6 +41,8 @@ const HTML = `<!DOCTYPE html>
   #zc b { font-size: 15px; letter-spacing: 0; }
   #zm { position: absolute; top: -7px; left: 50%; margin-left: -5px; border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 7px solid #ffd23f; pointer-events: none; }
   #msg { position: fixed; top: 30%; width: 100%; text-align: center; font-size: 22px; font-weight: bold; color: #ffd23f; text-shadow: 0 2px 6px #000; pointer-events: none; opacity: 0; transition: opacity .4s; }
+  #msg.rb { font-size: 26px; color: transparent; text-shadow: none; background: linear-gradient(90deg, #ff4d4d, #ffd23f, #3fb950, #58a6ff, #d946ef, #ff4d4d); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; animation: rbm 1s linear infinite; filter: drop-shadow(0 2px 4px #000); }
+  @keyframes rbm { to { background-position: 200% center; } }
   #kf { position: fixed; top: 12px; right: 10px; font-size: 12px; color: #e6edf3; text-shadow: 0 1px 3px #000; pointer-events: none; opacity: 0; transition: opacity .4s; }
   #board { position: fixed; inset: 0; background: rgba(13,17,23,.93); display: none; flex-direction: column; align-items: center; justify-content: center; z-index: 9; font-size: 15px; }
   #board table { border-collapse: collapse; margin-top: 12px; min-width: 240px; }
@@ -367,7 +369,7 @@ function drawPU(x, y, t) {
   ctx.restore();
 }
 function drawMover(m) { drawStruct({ k: 'plat', x: m.x, y: m.y, w: m.w, h: m.h }); }
-function drawMpBox(x, y, now) {
+function drawMpBox(x, y, now, wid) {
   const c = ctx, b = Math.sin(now / 250) * 3;
   c.save(); c.translate(x, y);
   c.fillStyle = 'rgba(255,210,63,.18)'; c.fillRect(-6, -y, 12, y - 30);
@@ -377,7 +379,7 @@ function drawMpBox(x, y, now) {
   c.translate(0, b);
   c.fillStyle = '#2b2f36'; c.strokeStyle = '#ffd23f'; c.lineWidth = 2.5;
   c.fillRect(-16, -28, 32, 24); c.strokeRect(-16, -28, 32, 24);
-  c.fillStyle = '#ffd23f'; c.font = 'bold 11px system-ui'; c.textAlign = 'center'; c.fillText('MP40', 0, -12);
+  c.fillStyle = '#ffd23f'; c.font = 'bold 11px system-ui'; c.textAlign = 'center'; c.fillText(WNAME[wid] || 'MP40', 0, -12);
   c.restore();
 }
 
@@ -509,7 +511,7 @@ function onEv(e) {
   else if (e.t === 'ground') burst(e.x, e.y, 7, ['#a37c4b', '#c9a26b', '#7a5a33'], 3, 20, .1, 3);
   else if (e.t === 'jump') { burst(e.x, e.y, 6, ['#c9a26b', '#e8d3a9'], 2, 16, .05, 3); SFX.jump(); }
   else if (e.t === 'mshot') { burst(e.x, e.y, 3, ['#e88aa0', '#9aa0a6'], 1.5, 10, .02, 2); SFX.mouse(); }
-  else if (e.t === 'announce') { showMsg(e.txt); }
+  else if (e.t === 'announce') { showMsg(e.txt, e.rb); }
   else if (e.t === 'kill') { const kf = document.getElementById('kf'); kf.textContent = e.txt; kf.style.opacity = 1; clearTimeout(kf._t); kf._t = setTimeout(() => kf.style.opacity = 0, 2500); }
 }
 
@@ -606,11 +608,14 @@ function curWep() {
   const mp = me && state.players.find(p => p.id === me.id);
   return mp && mp.wep ? mp.wep : 'pistol';
 }
-function hasMp() { const mp = me && state.players.find(p => p.id === me.id); return !!(mp && mp.mp); }
+// arma regalada por la caja de la cima ('' si no tiene ninguna)
+function gwep() { const mp = me && state.players.find(p => p.id === me.id); return mp && mp.mp ? mp.mp : ''; }
 function selectWep(w) {
   if (!me) return;
-  if (w === 'mp40') { if (!hasMp()) { showMsg('La MP40 esta en la caja de la cima'); return; } }
-  else if (me.level < WLVL[w]) { showMsg(WNAME[w] + ' se desbloquea en nivel ' + WLVL[w]); return; }
+  if (w !== gwep()) {
+    if (w === 'mp40') { showMsg('La MP40 esta en la caja de la cima'); return; }
+    if (me.level < WLVL[w]) { showMsg(WNAME[w] + ' se desbloquea en nivel ' + WLVL[w]); return; }
+  }
   if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: 'wep', w }));
 }
 slotEls.forEach(el => el.addEventListener('click', () => selectWep(el.dataset.w)));
@@ -621,12 +626,12 @@ addEventListener('keydown', e => {
 });
 
 function updateBar() {
-  const lvl = me ? me.level : 1, cw = curWep(), hm = hasMp();
-  const key = lvl + cw + hm;
+  const lvl = me ? me.level : 1, cw = curWep(), gw = gwep();
+  const key = lvl + cw + gw;
   if (key === lastSlotKey) return;
   lastSlotKey = key;
   slotEls.forEach((el, i) => {
-    const w = el.dataset.w, locked = w === 'mp40' ? !hm : lvl < WLVL[w];
+    const w = el.dataset.w, locked = w === gw ? false : (w === 'mp40' ? true : lvl < WLVL[w]);
     el.classList.toggle('sel', w === cw);
     el.classList.toggle('lock', locked);
     drawGunIcon(el.querySelector('canvas').getContext('2d'), w, locked, i + 1);
@@ -673,10 +678,11 @@ function updateHUD() {
   document.getElementById('eqinfo').textContent = t;
   updateBar();
 }
-function showMsg(t) {
+function showMsg(t, rb) {
   const msg = document.getElementById('msg');
   msg.textContent = t; msg.style.opacity = 1;
-  clearTimeout(msg._t); msg._t = setTimeout(() => msg.style.opacity = 0, 2500);
+  msg.classList.toggle('rb', !!rb);
+  clearTimeout(msg._t); msg._t = setTimeout(() => msg.style.opacity = 0, rb ? 4500 : 2500);
 }
 let boardKey = '';
 function showBoard(m) {
@@ -825,7 +831,7 @@ function draw(now) {
   structs.forEach(drawStruct);
   for (const m of state.movers || []) drawMover(m);
   for (const u of state.pu || []) drawPU(u.x, GROUND, u.t);
-  if (state.mpb) drawMpBox(state.mpb.x, state.mpb.y, now);
+  if (state.mpb) drawMpBox(state.mpb.x, state.mpb.y, now, state.mpb.w);
   for (const p of state.players) {
     const isMe = me && p.id === me.id;
     const d = pm[p.id] || (pm[p.id] = { x: p.x, y: p.y, phase: 0, flash: 0 });
@@ -878,7 +884,7 @@ const W = 1600, H = 900, GROUND = 800, GRAV = 0.5, RGRAV = 0.3, PH = 52;
 const ROUND_MS = 600000, INTER_MS = 8000, MAP_EVERY = 5, PU_EVERY = 10000, BOX_EVERY = 180000, BOX_LIFE = 60000;
 const FLY_UP = -3, FLY_ACC = 0.7, SPEED_TICKS = 300, ROCK_TICKS = 450, ROCK_CD = 9, MAX_PU = 4;
 const MOVE_SPEED = 5;      // velocidad de los jugadores (antes 4)
-const AIM_RANGE = 350;     // alcance del aimbot de las armas (el gato llega a 700)
+const AIM_RANGE = 350;     // alcance del aimbot de las armas y las rocas (el gato llega a 700)
 const SAVE = path.join(__dirname, 'save.json');
 let save = {};
 try { save = JSON.parse(fs.readFileSync(SAVE)); } catch (e) {}
@@ -900,6 +906,21 @@ const WEAPONS = {
   mp40:    { lvl: 1, cd: 2,  mag: 30, regen: 5,  idle: 90, dmg: 3,  range: 2000, pellets: 1, spread: 0.06 }
 };
 const WEP_IDS = Object.keys(WEAPONS);
+
+// Caja de armas de la cima: 60% MP40, 15% escopeta, 25% ametralladora. La AWM (sniper) nunca sale.
+const BOX_NAMES = { mp40: 'MP40', shotgun: 'M1887', machine: 'Uzi' };
+function rollBoxWeapon() {
+  const r = Math.random();
+  return r < 0.60 ? 'mp40' : r < 0.75 ? 'shotgun' : 'machine';
+}
+// Puede usar el arma w: por nivel, o porque se la dio la caja (p.gw)
+function canUse(p, w) {
+  const def = WEAPONS[w];
+  if (!def) return false;
+  if (w === p.gw) return true;
+  if (w === 'mp40') return false;
+  return levelOf(save[p.name].xp) >= def.lvl;
+}
 
 const levelOf = xp => Math.min(MAX_LVL, Math.floor(Math.sqrt(xp / 50)) + 1);
 const loOf = L => 50 * (L - 1) * (L - 1);
@@ -971,7 +992,7 @@ function initGun(p) {
   p.wep = 'pistol'; p.ammo = {}; p.rg = {}; p.idle = {};
   for (const w of WEP_IDS) { p.ammo[w] = WEAPONS[w].mag; p.rg[w] = 0; p.idle[w] = 0; }
   p.rockT = 0; p.cd = 0; p.aimA = 0; p.shootT = 0;
-  p.mp40 = false;
+  p.gw = '';
 }
 function spawn(p) {
   let x = 40;
@@ -1043,7 +1064,8 @@ function makeRock(p, a, ox, oy) {
 }
 
 // Aimbot: apunta al enemigo mas cercano dentro de AIM_RANGE. Si no hay nadie, deja la punteria normal.
-function autoAim(p, a) {
+// Con drop=true (rocas) levanta el tiro para compensar la caida por la gravedad de la roca.
+function autoAim(p, a, drop) {
   const cx = p.x, cy = p.y - 35;
   let t = null, bd = AIM_RANGE;
   for (const q of players.values()) {
@@ -1051,12 +1073,15 @@ function autoAim(p, a) {
     const d = Math.hypot(q.x - cx, (q.y - 30) - cy);
     if (d < bd) { bd = d; t = q; }
   }
-  return t ? Math.atan2((t.y - 30) - cy, t.x - cx) : a;
+  if (!t) return a;
+  const ty = (t.y - 30) - (drop ? (bd * bd) / 960 : 0);
+  return Math.atan2(ty - cy, t.x - cx);
 }
 
 function fire(p, a) {
   if (inter || p.cd > 0) return;
   if (p.rockT > 0) {
+    a = autoAim(p, a, true);   // aimbot tambien para las rocas
     p.aimA = a;
     p.dir = Math.cos(a) >= 0 ? 1 : -1;
     const rx = p.x + Math.cos(a) * 10, ry = p.y - 35 + Math.sin(a) * 10;
@@ -1066,9 +1091,8 @@ function fire(p, a) {
     return;
   }
   const w = WEAPONS[p.wep];
-  if (!w || levelOf(save[p.name].xp) < w.lvl) return;
-  if (p.wep === 'mp40' && !p.mp40) return;
-  a = autoAim(p, a);
+  if (!w || !canUse(p, p.wep)) return;
+  a = autoAim(p, a, false);
   p.aimA = a;
   p.dir = Math.cos(a) >= 0 ? 1 : -1;
   const ox = p.x + Math.cos(a) * 10, oy = p.y - 35 + Math.sin(a) * 10;
@@ -1091,9 +1115,10 @@ function startRound() {
   if (pendingMap) { pendingMap = false; deathsSinceMap = 0; applyMap(mapIdx + 1); broadcastWorld(); }
   for (const p of players.values()) { p.k = 0; p.d = 0; spawn(p); }
   rocks = []; mice = []; pu = [];
-  for (const p of players.values()) { p.mp40 = false; if (p.wep === 'mp40') p.wep = 'pistol'; }
-  mpBox = SUMMIT ? { x: SUMMIT.x, y: SUMMIT.y } : null;
-  if (mpBox) ev.push({ t: 'announce', txt: '¡Ha aparecido una MP40 en la cima!' });
+  for (const p of players.values()) { p.gw = ''; if (!canUse(p, p.wep)) p.wep = 'pistol'; }
+  // caja de armas en la cima con arma al azar
+  mpBox = SUMMIT ? { x: SUMMIT.x, y: SUMMIT.y, w: rollBoxWeapon() } : null;
+  if (mpBox) ev.push({ t: 'announce', rb: 1, txt: '¡Una caja de armas acaba de aparecer en la cima!' });
 }
 function pickup(p, u) {
   if (u.t === 'box') {
@@ -1139,8 +1164,7 @@ wss.on('connection', ws => {
     else if (m.type === 'input') { if (m.j && !p.inp.j) p.jreq = true; p.inp = { l: !!m.l, r: !!m.r, j: !!m.j }; }
     else if (m.type === 'fire') fire(p, Number(m.a) || 0);
     else if (m.type === 'wep') {
-      const w = WEAPONS[m.w];
-      if (w && levelOf(save[p.name].xp) >= w.lvl && (m.w !== 'mp40' || p.mp40)) p.wep = m.w;
+      if (WEAPONS[m.w] && canUse(p, m.w)) p.wep = m.w;
     }
     else if (m.type === 'equip' && save[p.name].items.includes(m.item)) {
       save[p.name].equip = m.item; dirty = true; ws.send(JSON.stringify(profile(p)));
@@ -1210,11 +1234,11 @@ function gameTick(now) {
       } else { p.rg[w] = 0; p.idle[w] = 0; }
     }
 
-    // caja de la MP40 en la cima: el primero que llega se la lleva
+    // caja de armas en la cima: el primero que llega se lleva el arma que traia
     if (mpBox && Math.abs(p.x - mpBox.x) < 28 && Math.abs(p.y - mpBox.y) < 40) {
-      p.mp40 = true; p.wep = 'mp40';
+      p.gw = mpBox.w; p.wep = mpBox.w;
       ev.push({ t: 'pickup', x: mpBox.x, y: mpBox.y - 20 });
-      ev.push({ t: 'announce', txt: p.name + ' consiguio la MP40' });
+      ev.push({ t: 'announce', txt: p.name + ' consiguio la ' + (BOX_NAMES[mpBox.w] || mpBox.w) });
       mpBox = null;
     }
 
@@ -1295,7 +1319,7 @@ function broadcastState(now) {
       id: p.id, name: p.name, x: p.x, y: p.y, hp: p.hp, maxHp: maxHpOf(levelOf(save[p.name].xp)),
       dir: p.dir, on: p.on, level: levelOf(save[p.name].xp), hat: save[p.name].equip || '',
       shield: p.shield, spd: p.spd, wings: !!save[p.name].wings,
-      wep: p.wep, mp: p.mp40 ? 1 : 0, ammo: p.ammo[p.wep], aim: p.aimA, sh: p.shootT > 0 ? 1 : 0,
+      wep: p.wep, mp: p.gw || '', ammo: p.ammo[p.wep], aim: p.aimA, sh: p.shootT > 0 ? 1 : 0,
       rock: p.rockT > 0 ? 1 : 0, rockS: Math.ceil(p.rockT * 0.033),
     })),
     rocks: rocks.map(r => ({ x: r.x, y: r.y, g: r.k > 1 ? 1 : 0 })),
