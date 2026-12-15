@@ -1,4 +1,3 @@
-cat > lanzarrocas.js <<'EOF'
 // DRAGON STICK FIGHTERS - todo en un solo archivo (servidor + juego).
 // Ejecutar:  node lanzarrocas.js   y abrir  http://127.0.0.1:8123
 // El juego (HTML/JS del cliente) esta dentro de la constante HTML.
@@ -600,5 +599,3 @@ http.createServer((req, res) => {
 }).listen(PORT, '0.0.0.0', () => {
   console.log('Dragon Stick Fighters en el puerto ' + PORT);
 });
-EOF
-grep -c "var rings" lanzarrocas.js
