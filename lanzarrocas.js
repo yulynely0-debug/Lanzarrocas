@@ -23,7 +23,8 @@ button{width:58px;height:54px;border-radius:12px;border:2px solid #7a5a2a;backgr
 button i{font-style:normal;font-size:10px;opacity:.7;margin-top:2px;font-family:system-ui,sans-serif}
 button.on{background:#ff9a1f;color:#1a0d00;border-color:#ffd93b}
 button.dim{opacity:.45}
-#fs{position:absolute;top:44px;left:50%;margin-left:-22px;width:44px;height:34px;z-index:20;font-size:18px;border-radius:8px;border-width:2px;background:rgba(42,26,74,.75);font-family:system-ui,sans-serif}
+#fs{position:fixed;top:44px;left:50%;margin-left:-26px;width:52px;height:40px;z-index:1000;display:flex;font-size:24px;border-radius:10px;border:2px solid #ffd93b;background:#ff9a1f;color:#1a0d00;font-family:system-ui,sans-serif}
+#fs2{width:auto;height:48px;padding:0 20px;flex-direction:row;font-size:18px;border:3px solid #ffd93b;background:#ff9a1f;color:#1a0d00}
 #ov{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,4,24,.8);text-align:center;padding:16px}
 #ov h1{margin:0;font-size:34px;font-weight:normal;letter-spacing:1px;color:#ffd93b;text-shadow:3px 3px 0 #b3341c}
 #ov p{margin:0;font-family:system-ui,sans-serif;font-size:13px;max-width:320px;line-height:1.45;color:#d9c9f5}
@@ -44,15 +45,17 @@ button.dim{opacity:.45}
 </style>
 </head>
 <body>
+<button id="fs" class="fsb" title="Pantalla completa">&#x26F6;</button>
 <div id="app">
-  <button id="fs" title="Pantalla completa">&#x26F6;</button>
   <div id="stage">
     <canvas id="c"></canvas>
     <div id="ov">
       <h1 id="tt">Dragon Stick Fighters</h1>
       <p id="sub">Elige tu luchador</p>
       <div class="pick"><button id="pg">Goku</button><button id="pv">Vegeta</button></div>
+      <button id="fs2" class="fsb">&#x26F6; Pantalla completa</button>
       <p>Puño y patada. Ki (8): bola de energía. Rayo (50): Kamehameha o Galick Gun. Tele (20): Goku aparece detrás, Vegeta embiste. SSJ (60): más daño por 12 segundos. Guardia bloquea casi todo.</p>
+      <p style="opacity:.5;font-size:11px">versión 3</p>
     </div>
   </div>
   <div id="pad">
@@ -497,12 +500,13 @@ document.getElementById('pg').onclick=function(){start('goku');};
 document.getElementById('pv').onclick=function(){start('vegeta');};
 
 /* ---------- pantalla completa ---------- */
-var fsb=document.getElementById('fs'),de=document.documentElement;
+var fsbs=document.querySelectorAll('.fsb'),de=document.documentElement;
 function isFS(){return document.fullscreenElement||document.webkitFullscreenElement;}
-if(!(de.requestFullscreen||de.webkitRequestFullscreen))fsb.style.display='none';
-fsb.addEventListener('click',function(){
+fsbs.forEach(function(b){b.addEventListener('click',toggleFS);});
+function toggleFS(){
   if(!isFS()){
     var rq=de.requestFullscreen||de.webkitRequestFullscreen;
+    if(!rq){alert('Tu navegador no permite pantalla completa aqui. Gira el telefono en horizontal.');return;}
     var lock=function(){try{screen.orientation.lock('landscape').catch(function(){});}catch(e){}};
     var pr;
     try{pr=rq.call(de);}catch(e){}
@@ -512,7 +516,7 @@ fsb.addEventListener('click',function(){
     if(ex)ex.call(document);
     try{screen.orientation.unlock();}catch(e){}
   }
-});
+}
 ['fullscreenchange','webkitfullscreenchange'].forEach(function(n){
   document.addEventListener(n,function(){setTimeout(fit,150);setTimeout(fit,500);});
 });
