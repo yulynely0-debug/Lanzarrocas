@@ -1,4 +1,4 @@
-// DRAGON STICK FIGHTERS v7 - todo en un solo archivo (servidor + juego).
+// DRAGON STICK FIGHTERS v8 - todo en un solo archivo (servidor + juego).
 // Ejecutar:  node lanzarrocas.js   y abrir  http://127.0.0.1:8123
 const http = require('http');
 
@@ -53,7 +53,7 @@ button.dim{opacity:.45}
       <div class="pick"><button id="pg">Goku</button><button id="pv">Vegeta</button></div>
       <button id="fs2" class="fsb">&#x26F6; Pantalla completa</button>
       <p>Puño y patada. Ki (8): bola de energía. Rayo (50): Kamehameha o Galick Gun. Tele (20): Goku aparece detrás, Vegeta embiste. SSJ (60): más daño por 12 segundos. Guardia bloquea casi todo.</p>
-      <p style="opacity:.5;font-size:11px">versión 7</p>
+      <p style="opacity:.5;font-size:11px">versión 8</p>
     </div>
   </div>
   <div id="pad">
