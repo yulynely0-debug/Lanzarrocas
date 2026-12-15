@@ -12,16 +12,18 @@ const HTML = `<!DOCTYPE html>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#120a24;color:#ffe9a8;font-family:Impact,'Arial Black',system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-#app{display:flex;flex-direction:column;height:100%;height:100dvh}
-#stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative}
+#app{position:fixed;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden}
+#stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative;overflow:hidden}
 canvas{display:block;background:#120a24}
-#pad{display:flex;justify-content:space-between;align-items:center;padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:#0b0618;border-top:2px solid #3b2260}
+#pad{flex:none;display:flex;justify-content:space-between;align-items:center;padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:#0b0618;border-top:2px solid #3b2260}
 .g{display:grid;gap:6px}
 #L{grid-template-columns:repeat(2,58px)}
 #R{grid-template-columns:repeat(3,58px)}
 button{width:58px;height:54px;border-radius:12px;border:2px solid #7a5a2a;background:#2a1a4a;color:#ffe9a8;font:inherit;font-size:14px;line-height:1;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none}
 button i{font-style:normal;font-size:10px;opacity:.7;margin-top:2px;font-family:system-ui,sans-serif}
 button.on{background:#ff9a1f;color:#1a0d00;border-color:#ffd93b}
+button.dim{opacity:.45}
+#fs{position:absolute;top:44px;left:50%;margin-left:-22px;width:44px;height:34px;z-index:20;font-size:18px;border-radius:8px;border-width:2px;background:rgba(42,26,74,.75);font-family:system-ui,sans-serif}
 #ov{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,4,24,.8);text-align:center;padding:16px}
 #ov h1{margin:0;font-size:34px;font-weight:normal;letter-spacing:1px;color:#ffd93b;text-shadow:3px 3px 0 #b3341c}
 #ov p{margin:0;font-family:system-ui,sans-serif;font-size:13px;max-width:320px;line-height:1.45;color:#d9c9f5}
@@ -29,10 +31,21 @@ button.on{background:#ff9a1f;color:#1a0d00;border-color:#ffd93b}
 .pick button{width:130px;height:84px;font-size:26px;border-width:3px}
 #pg{border-color:#ff7a1a;color:#ffb066}
 #pv{border-color:#4a6bff;color:#a9b8ff}
+
+/* modo horizontal: controles encima del juego */
+.ls #pad{position:absolute;left:0;right:0;bottom:0;background:transparent;border:0;pointer-events:none;align-items:flex-end;padding:0 14px calc(8px + env(safe-area-inset-bottom))}
+.ls #pad .g{pointer-events:none}
+.ls #pad button{pointer-events:auto;width:58px;height:50px;background:rgba(42,26,74,.7)}
+.ls #pad button.on{background:#ff9a1f}
+.ls #ov{gap:6px;padding:8px}
+.ls #ov h1{font-size:26px}
+.ls #ov p{max-width:560px;font-size:12px;line-height:1.3}
+.ls .pick button{width:120px;height:56px;font-size:22px}
 </style>
 </head>
 <body>
 <div id="app">
+  <button id="fs" title="Pantalla completa">&#x26F6;</button>
   <div id="stage">
     <canvas id="c"></canvas>
     <div id="ov">
@@ -48,13 +61,14 @@ button.on{background:#ff9a1f;color:#1a0d00;border-color:#ffd93b}
       <button data-k="l">◀</button><button data-k="r">▶</button>
     </div>
     <div class="g" id="R">
-      <button data-k="p">Puño</button><button data-k="k">Patada</button><button data-k="s">Ki<i>8</i></button>
-      <button data-k="m" id="bm">Rayo<i>50</i></button><button data-k="t" id="bt">Tele<i>20</i></button><button data-k="x">SSJ<i>60</i></button>
+      <button data-k="p">Puño</button><button data-k="k">Patada</button><button data-k="s" id="bs">Ki<i>8</i></button>
+      <button data-k="m" id="bm">Rayo<i>50</i></button><button data-k="t" id="bt">Tele<i>20</i></button><button data-k="x" id="bx">SSJ<i>60</i></button>
     </div>
   </div>
 </div>
 <script>
 var cv=document.getElementById('c'),cx=cv.getContext('2d'),ov=document.getElementById('ov');
+var app=document.getElementById('app'),padEl=document.getElementById('pad');
 var W=800,H=400,GR=350,G=0.7,frame=0,mode='menu',fightT=0,koT=0,shake=0;
 var hold={l:0,r:0,u:0,b:0},press={p:0,k:0,s:0,m:0,t:0,x:0};
 var projs=[],sparks=[],p1,p2;
@@ -65,16 +79,22 @@ var CH={
 };
 
 function fit(){
-  var pad=document.getElementById('pad').offsetHeight;
-  var aw=innerWidth,ah=innerHeight-pad;
-  W=aw<innerHeight?560:800;
-  var sc=aw/W;
-  H=Math.max(300,Math.min(700,Math.round(ah/sc)));
-  sc=Math.min(aw/W,ah/H);
+  var vw=innerWidth,vh=innerHeight,land=vw>vh*1.05;
+  app.style.width=vw+'px';app.style.height=vh+'px';
+  document.body.classList.toggle('ls',land);
+  var ah=land?vh:vh-padEl.offsetHeight;
+  var oW=W,oGR=GR;
+  W=land?800:560;
+  H=Math.max(300,Math.min(700,Math.round(W*ah/vw)));
+  var sc=Math.min(vw/W,ah/H);
   cv.width=W;cv.height=H;
   cv.style.width=Math.floor(W*sc)+'px';cv.style.height=Math.floor(H*sc)+'px';
   GR=H-50;
-  if(p1){p1.x=Math.min(p1.x,W-30);p2.x=Math.min(p2.x,W-30);}
+  if(p1){
+    var r=W/oW,dy=GR-oGR;
+    [p1,p2].forEach(function(f){f.x=Math.max(30,Math.min(W-30,f.x*r));f.y+=dy;});
+    projs.forEach(function(q){q.x*=r;q.y+=dy;});
+  }
 }
 
 function mk(d,x,f,isP){
@@ -271,11 +291,22 @@ function aiIn(f,o){
   if(f.act){I[f.act]=1;f.act='';}
 }
 
+var bS=document.getElementById('bs'),bM=document.getElementById('bm'),bT=document.getElementById('bt'),bX=document.getElementById('bx');
+function dimBtns(){
+  if(!p1||mode=='menu')return;
+  var k=p1.ki;
+  bS.classList.toggle('dim',k<8);
+  bM.classList.toggle('dim',k<50);
+  bT.classList.toggle('dim',k<20);
+  bX.classList.toggle('dim',k<60||p1.ssj>0);
+}
+
 function step(){
   frame++;
   sparks.forEach(function(s){s.x+=s.vx;s.y+=s.vy;s.vy+=0.15;s.l--;});
   sparks=sparks.filter(function(s){return s.l>0;});
   if(mode=='menu')return;
+  if(frame%6==0)dimBtns();
   if(fightT<50){fightT++;return;}
   if(koT>0){clr(p1);clr(p2);}else{plIn(p1);aiIn(p2,p1);}
   upd(p1,p2);upd(p2,p1);sep();
@@ -464,8 +495,30 @@ addEventListener('keydown',function(e){
 addEventListener('keyup',function(e){var k=KM[e.key];if(k&&'lrub'.indexOf(k)>=0)hold[k]=0;});
 document.getElementById('pg').onclick=function(){start('goku');};
 document.getElementById('pv').onclick=function(){start('vegeta');};
+
+/* ---------- pantalla completa ---------- */
+var fsb=document.getElementById('fs'),de=document.documentElement;
+function isFS(){return document.fullscreenElement||document.webkitFullscreenElement;}
+if(!(de.requestFullscreen||de.webkitRequestFullscreen))fsb.style.display='none';
+fsb.addEventListener('click',function(){
+  if(!isFS()){
+    var rq=de.requestFullscreen||de.webkitRequestFullscreen;
+    var lock=function(){try{screen.orientation.lock('landscape').catch(function(){});}catch(e){}};
+    var pr;
+    try{pr=rq.call(de);}catch(e){}
+    if(pr&&pr.then)pr.then(lock).catch(function(){});else lock();
+  }else{
+    var ex=document.exitFullscreen||document.webkitExitFullscreen;
+    if(ex)ex.call(document);
+    try{screen.orientation.unlock();}catch(e){}
+  }
+});
+['fullscreenchange','webkitfullscreenchange'].forEach(function(n){
+  document.addEventListener(n,function(){setTimeout(fit,150);setTimeout(fit,500);});
+});
+
 addEventListener('resize',fit);
-addEventListener('orientationchange',function(){setTimeout(fit,200);});
+addEventListener('orientationchange',function(){setTimeout(fit,200);setTimeout(fit,600);});
 document.addEventListener('contextmenu',function(e){e.preventDefault();});
 
 fit();
