@@ -1,6 +1,6 @@
-// DRAGON STICK FIGHTERS v12 - todo en un solo archivo (servidor + juego).
+// DRAGON STICK FIGHTERS v13 - todo en un solo archivo (servidor + juego + cuentas + amigos).
 // Ejecutar:  node lanzarrocas.js   y abrir  http://127.0.0.1:8123
-const http = require('http');
+const http = require('http'), crypto = require('crypto'), fs = require('fs'), path = require('path');
 
 const HTML = `<!DOCTYPE html>
 <html lang="es">
@@ -76,6 +76,37 @@ body.fighting #stk{display:block}
 #stk.act #knob{transition:none;box-shadow:0 0 0 calc(1.5*var(--u)) #ffe08a,0 0 calc(24*var(--u)) #5cc8ff,inset 0 calc(-4*var(--u)) calc(8*var(--u)) rgba(0,0,40,.4)}
 .ls #pad{position:absolute;left:0;right:0;bottom:0;background:transparent;border:0;box-shadow:none;padding:0 calc(14*var(--u)) calc(8px + env(safe-area-inset-bottom))}
 .ls .sk::after{opacity:.9}
+input{user-select:text;-webkit-user-select:text}
+#ov{justify-content:flex-start;overflow-y:auto;touch-action:pan-y}
+#ov>:first-child{margin-top:auto}
+#ov>:last-child{margin-bottom:auto}
+.scr{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2000;display:flex;background:rgba(10,4,24,.96);overflow-y:auto;touch-action:pan-y;font-family:system-ui,sans-serif}
+.box{margin:auto;width:92%;max-width:360px;padding:16px 4px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:stretch}
+.box h2{margin:0;font:400 28px Impact,'Arial Black',sans-serif;color:#ffd93b;text-shadow:3px 3px 0 #b3341c}
+.box p{margin:0;font-size:13px;line-height:1.4;color:#d9c9f5}
+.box input{padding:12px;font-size:18px;border-radius:10px;border:2px solid #7a5a2a;background:#1d0f36;color:#ffe9a8;text-align:center;width:100%;font-family:inherit}
+.wb{width:auto;height:44px;padding:0 16px;font-size:16px;flex-direction:row;font-family:Impact,'Arial Black',sans-serif;touch-action:manipulation}
+.wb.big{height:52px;font-size:20px;background:#ff9a1f;color:#1a0d00;border-color:#ffd93b}
+.wb.sm{height:34px;padding:0 12px;font-size:14px}
+.wb.on{background:#ff9a1f;color:#1a0d00;border-color:#ffd93b}
+.wb:disabled{opacity:.4}
+.ln{display:flex;gap:8px;justify-content:center;align-items:center}
+.ln input{flex:1;min-width:0}
+.err{color:#ff8a7a!important}
+.mut{opacity:.75}
+#me{font-family:system-ui,sans-serif;font-size:14px;background:#1d0f36;border:1px solid #7a5a2a;border-radius:12px;padding:6px 12px;color:#ffe9a8}
+#me b{color:#ffd93b}
+.row2{display:flex;gap:10px}
+#fl{max-height:34vh;overflow-y:auto}
+.fr{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid #3a2a5a}
+.fn{flex:1;text-align:left;color:#ffe9a8;font-size:16px}
+.dt{width:10px;height:10px;border-radius:50%;background:#555;display:inline-block}
+.dt.on{background:#4cff6a}
+.dt.bz{background:#ffb02e}
+.cp{color:#ffd93b;letter-spacing:.12em;font-size:18px;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1d0f36;border:2px solid #ffd93b;color:#ffe9a8;padding:8px 14px;border-radius:12px;font:14px system-ui,sans-serif;z-index:3000;display:none;max-width:88%;text-align:center}
+#ex{display:none;position:fixed;top:62px;right:10px;width:62px;height:34px;z-index:1000;font-size:14px;border-radius:10px;border:2px solid #ff6a5a;background:#7a1a14;color:#fff;flex-direction:row}
+body.net.fighting #ex{display:flex}
 </style>
 </head>
 <body>
@@ -88,10 +119,12 @@ body.fighting #stk{display:block}
     <div id="ov">
       <h1 id="tt">Dragon Stick Fighters</h1>
       <p id="sub">Elige tu luchador</p>
+      <div id="me"><span id="mn">-</span> &middot; ID <b id="mid" class="cp">------</b> &middot; <b id="mc">0</b> monedas</div>
+      <div class="row2"><button id="bfr" class="wb">Amigos</button><button id="blo" class="wb">Salir de cuenta</button></div>
       <div class="pick"><button id="pg">Goku</button><button id="pv">Vegeta</button></div>
       <button id="fs2" class="fsb">&#x26F6; Pantalla completa</button>
       <p>Izquierda: toca para saltar o arrastra para sacar la palanca (arriba salta, abajo guarda). Derecha: Puño y Patada. Ki: toca para lanzar bola de ki, desliza arriba para Rayo, a la izquierda para Tele y a la derecha para SSJ.</p>
-      <p style="opacity:.5;font-size:11px">versión 12</p>
+      <p style="opacity:.5;font-size:11px">versión 13</p>
     </div>
   </div>
   <div id="pad">
@@ -107,6 +140,38 @@ body.fighting #stk{display:block}
     </div>
   </div>
 </div>
+<div class="scr" id="lg">
+  <div class="box">
+    <h2>Crea tu cuenta</h2>
+    <p>Escribe el nombre que quieras. Empiezas con 100 monedas y recibes un ID para que tus amigos te agreguen.</p>
+    <input id="lname" maxlength="12" placeholder="Tu nombre" autocomplete="off">
+    <button id="lgo" class="wb big">Entrar</button>
+    <p id="lmsg" class="err"></p>
+  </div>
+</div>
+<div class="scr" id="fr" style="display:none">
+  <div class="box">
+    <h2>Amigos</h2>
+    <p>Tu ID: <b id="myid2" class="cp">------</b> (toca para copiar)</p>
+    <div class="ln"><input id="fid" maxlength="6" placeholder="ID del amigo" autocapitalize="characters" autocomplete="off"><button id="fadd" class="wb">Agregar</button></div>
+    <p>Pelear como:</p>
+    <div class="ln"><button id="dg" class="wb on">Goku</button><button id="dv" class="wb">Vegeta</button></div>
+    <div id="fl"></div>
+    <p id="fmsg"></p>
+    <button id="fcan" class="wb" style="display:none;align-self:center">Cancelar reto</button>
+    <p class="mut">Duelo: ganas 25 monedas y pierdes con 5. Contra la IA: 10 y 2.</p>
+    <button id="fback" class="wb">Volver</button>
+  </div>
+</div>
+<div class="scr" id="iv" style="display:none;background:rgba(10,4,24,.8)">
+  <div class="box">
+    <h2 id="ivt">Reto</h2>
+    <p id="ivs"></p>
+    <div class="ln"><button id="iva" class="wb big">Aceptar</button><button id="ivd" class="wb">Rechazar</button></div>
+  </div>
+</div>
+<button id="ex">Salir</button>
+<div id="toast"></div>
 <script>
 var cv=document.getElementById('c'),cx=cv.getContext('2d'),ov=document.getElementById('ov');
 var app=document.getElementById('app'),padEl=document.getElementById('pad');
@@ -147,6 +212,8 @@ function mk(d,x,f,isP){
 }
 
 function start(me){
+  if(!ME)return;
+  net=null;document.body.classList.remove('net');
   var other=me=='goku'?'vegeta':'goku';
   p1=mk(CH[me],W*0.25,1,true);p2=mk(CH[other],W*0.75,-1,false);
   projs=[];sparks=[];rings=[];bursts=[];cracks=[];fightT=0;koT=0;timeF=0;freeze=0;mode='fight';
@@ -157,13 +224,16 @@ function start(me){
   document.body.classList.add('fighting');
 }
 
-function endMatch(){
+function endMatch(forced){
+  if(mode=='over')return;
   mode='over';
-  var w=p1.st=='ko'?p2:(p2.st=='ko'?p1:(p1.hp>=p2.hp?p1:p2));
-  document.getElementById('tt').textContent=w===p1?'¡Ganaste!':'Perdiste';
-  document.getElementById('sub').textContent=w.d.name+' gana. Elige luchador para otra pelea.';
+  var w=forced||(p1.st=='ko'?p2:(p2.st=='ko'?p1:(p1.hp>=p2.hp?p1:p2)));
+  var mine=(net&&net.role=='guest')?p2:p1;
+  document.getElementById('tt').textContent=w===mine?'¡Ganaste!':'Perdiste';
+  document.getElementById('sub').textContent=(w.label||w.d.name)+' gana. Elige luchador para otra pelea.';
   ov.style.display='flex';
   document.body.classList.remove('fighting');
+  resultSent(w,mine);
 }
 
 function spark(x,y,c,n){
@@ -391,11 +461,11 @@ function aiIn(f,o){
 var bS=document.getElementById('bs'),bM=document.getElementById('bm'),bT=document.getElementById('bt'),bX=document.getElementById('bx');
 function dimBtns(){
   if(!p1||mode=='menu')return;
-  var k=p1.ki;
+  var me0=(net&&net.role=='guest')?p2:p1,k=me0.ki;
   bS.classList.toggle('dim',k<8);
   bM.classList.toggle('dim',k<50);
   bT.classList.toggle('dim',k<20);
-  bX.classList.toggle('dim',k<60||p1.ssj>0);
+  bX.classList.toggle('dim',k<60||me0.ssj>0);
 }
 
 function step(){
@@ -418,9 +488,10 @@ function step(){
   fxI+=(want-fxI)*0.08;gold+=(wg-gold)*0.05;
   if(mode=='menu')return;
   if(frame%6==0)dimBtns();
+  if(net&&net.role=='guest'){guestStep();return;}
   if(freeze>0){freeze--;return;}
   if(fightT<50){fightT++;return;}
-  if(koT>0){clr(p1);clr(p2);}else{plIn(p1);aiIn(p2,p1);}
+  if(koT>0){clr(p1);clr(p2);}else if(net){plIn(p1);remoteIn(p2);}else{plIn(p1);aiIn(p2,p1);}
   upd(p1,p2);upd(p2,p1);sep();
   for(var i=projs.length-1;i>=0;i--){
     var q=projs[i];q.x+=q.vx;
@@ -843,8 +914,8 @@ function hud(){
   sbar(64,32,bw*0.75,8,p1.ki/100,p1.ssj>0?'#ffd93b':'#4fc3ff',false);
   sbar(W-64-bw-8,12,bw,16,p2.hp/100,hpc(p2.hp/100),true,p2.hpd/100);
   sbar(W-64-bw*0.75-8,32,bw*0.75,8,p2.ki/100,p2.ssj>0?'#ffd93b':'#4fc3ff',true);
-  txt(p1.d.name+(p1.ssj>0?' SSJ':''),66,58,14,'#fff','left');
-  txt(p2.d.name+(p2.ssj>0?' SSJ':''),W-66,58,14,'#fff','right');
+  txt((p1.label||p1.d.name)+(p1.ssj>0?' SSJ':''),66,58,14,'#fff','left');
+  txt((p2.label||p2.d.name)+(p2.ssj>0?' SSJ':''),W-66,58,14,'#fff','right');
   // reloj
   var tm=Math.max(0,99-Math.floor(timeF/60));
   cx.fillStyle='#120a24';cx.strokeStyle='#caa04a';cx.lineWidth=3;cx.beginPath();cx.arc(W/2,28,22,0,7);cx.fill();cx.stroke();
@@ -888,7 +959,7 @@ var last=0,acc=0;
 function loop(ts){
   var dt=Math.min(100,ts-last);last=ts;acc+=dt;
   pollGP();
-  while(acc>=16.67){acc-=16.67;step();}
+  while(acc>=16.67){acc-=16.67;step();if(net&&net.role=='host'&&!net.over&&frame%2==0)sendState();}
   render();
   requestAnimationFrame(loop);
 }
@@ -988,7 +1059,7 @@ document.querySelectorAll('#pad [data-k]').forEach(function(b){
 })();
 var KM={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',ArrowUp:'u',w:'u',ArrowDown:'b',s:'b',j:'p',k:'k',l:'s',u:'m',i:'t',o:'x'};
 addEventListener('keydown',function(e){
-  var k=KM[e.key];if(!k)return;e.preventDefault();
+  if(e.target&&e.target.tagName=='INPUT')return;var k=KM[e.key];if(!k)return;e.preventDefault();
   if('lrub'.indexOf(k)>=0)src.kb[k]=1;else if(!e.repeat)press[k]=6;
 });
 addEventListener('keyup',function(e){var k=KM[e.key];if(k&&'lrub'.indexOf(k)>=0)src.kb[k]=0;});
@@ -1026,6 +1097,274 @@ addEventListener('resize',fit);
 addEventListener('orientationchange',function(){setTimeout(fit,200);setTimeout(fit,600);});
 document.addEventListener('contextmenu',function(e){e.preventDefault();});
 
+/* ---------- cuenta, monedas, amigos y duelos en linea ---------- */
+var ME=null,ws=null,net=null,pendLogin=null,kicked=false,duelCh='goku',inv=null;
+var ST=['idle','punch','kick','shoot','beam','tp','trans','hit','ko'];
+function $(i){return document.getElementById(i);}
+function loadLocal(){try{return JSON.parse(localStorage.getItem('dsf_acc'));}catch(e){return null;}}
+function saveLocal(){
+  if(!ME)return;
+  try{localStorage.setItem('dsf_acc',JSON.stringify({name:ME.name,id:ME.id,token:ME.token,coins:ME.coins,friends:ME.friends.map(function(f){return f.id;})}));}catch(e){}
+}
+function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));}
+function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display='none';},3500);}
+function refreshMe(){if(!ME)return;$('mn').textContent=ME.name;$('mid').textContent=ME.id;$('mc').textContent=ME.coins;$('myid2').textContent=ME.id;}
+function showGain(g,c){$('sub').textContent+=(g>0?' +'+g+' monedas.':'')+' Tienes '+c+' monedas.';}
+
+function doLogin(s){
+  var fr=(s.friends||[]).map(function(f){return typeof f=='string'?f:f.id;});
+  send({t:'login',name:s.name,token:s.token||'',id:s.id||'',coins:s.coins,friends:fr});
+}
+function connect(){
+  var u=(location.protocol=='https:'?'wss://':'ws://')+location.host;
+  var me;
+  try{me=ws=new WebSocket(u);}catch(e){setTimeout(connect,2500);return;}
+  me.onopen=function(){
+    var s=pendLogin||ME||loadLocal();
+    if(s)doLogin(s);else $('lmsg').textContent='';
+  };
+  me.onmessage=function(e){var d;try{d=JSON.parse(e.data);}catch(x){return;}onNet(d);};
+  me.onclose=function(){
+    if(ws===me)ws=null;
+    if(net&&!net.over&&mode=='fight')netLost();
+    if(!kicked)setTimeout(connect,2000);
+  };
+  me.onerror=function(){};
+}
+function onNet(d){
+  switch(d.t){
+  case 'me':
+    pendLogin=null;
+    ME={name:d.name,id:d.id,token:d.token,coins:d.coins,friends:d.friends||[]};
+    saveLocal();refreshMe();renderFriends();
+    $('lg').style.display='none';$('lmsg').textContent='';
+    break;
+  case 'err':
+    $('fcan').style.display='none';
+    if(!ME){
+      $('lmsg').textContent=d.m;pendLogin=null;
+      if(d.x=='taken'){try{localStorage.removeItem('dsf_acc');}catch(e){}}
+    }else toast(d.m);
+    if(d.x=='kick'){
+      kicked=true;ME=null;
+      if(net&&!net.over&&mode=='fight')netLost();
+      $('lg').style.display='flex';$('lmsg').textContent=d.m+'. Recarga la página para volver a entrar.';
+    }
+    break;
+  case 'ok':
+    toast(d.m);$('fmsg').textContent=d.m;
+    break;
+  case 'friends':
+    if(ME){ME.friends=d.list;saveLocal();renderFriends();}
+    break;
+  case 'st':
+    $('fmsg').textContent=d.m;
+    if(d.x)$('fcan').style.display='none';
+    break;
+  case 'inv':
+    showInvite(d);
+    break;
+  case 'invx':
+    $('iv').style.display='none';inv=null;
+    break;
+  case 'room':
+    startNet(d);
+    break;
+  case 'gi':
+    if(net&&net.role=='host')net.rin=d.i;
+    break;
+  case 'gs':
+    if(net&&net.role=='guest'&&!net.over&&mode=='fight')applySnap(d.s);
+    break;
+  case 'end':
+    onEnd(d);
+    break;
+  case 'left':
+    onLeft(d);
+    break;
+  case 'coins':
+    if(ME){ME.coins=d.coins;saveLocal();refreshMe();}
+    if(mode=='over'&&!net)showGain(d.gain,d.coins);
+    break;
+  }
+}
+
+/* ----- amigos ----- */
+function renderFriends(){
+  var box=$('fl');box.textContent='';
+  if(!ME||!ME.friends||!ME.friends.length){
+    var p=document.createElement('p');p.className='mut';p.textContent='Aún no tienes amigos. Pídele su ID y agrégalo.';box.appendChild(p);return;
+  }
+  ME.friends.forEach(function(f){
+    var r=document.createElement('div');r.className='fr';
+    var dt=document.createElement('i');dt.className='dt'+(f.on?(f.busy?' bz':' on'):'');
+    var n=document.createElement('span');n.className='fn';n.textContent=f.name;
+    var b=document.createElement('button');b.className='wb sm';
+    b.textContent=f.busy?'Ocupado':(f.on?'Retar':'Offline');
+    b.disabled=!f.on||f.busy;
+    b.onclick=function(){challenge(f.id);};
+    r.appendChild(dt);r.appendChild(n);r.appendChild(b);box.appendChild(r);
+  });
+}
+function challenge(id){
+  send({t:'chal',id:id,ch:duelCh});
+  $('fmsg').textContent='Enviando reto...';$('fcan').style.display='inline-flex';
+}
+function setDuel(c){duelCh=c;$('dg').classList.toggle('on',c=='goku');$('dv').classList.toggle('on',c=='vegeta');}
+function showInvite(d){
+  if(mode=='fight'){send({t:'dec',id:d.from});return;}
+  inv=d;
+  $('ivt').textContent=d.name+' te reta';
+  $('ivs').textContent='Quiere pelear contigo 1 contra 1. Peleas como '+CH[duelCh].name+' (cámbialo en Amigos).';
+  $('iv').style.display='flex';
+}
+
+/* ----- duelo en linea: el que reta es el anfitrion y simula la pelea ----- */
+function startNet(d){
+  var host=d.role=='host';
+  net={role:host?'host':'guest',rin:null,over:false,last:'',opp:d.opp};
+  p1=mk(CH[d.hch],W*0.25,1,host);p2=mk(CH[d.gch],W*0.75,-1,!host);
+  p1.label=host?ME.name:d.opp;p2.label=host?d.opp:ME.name;
+  projs=[];sparks=[];rings=[];bursts=[];cracks=[];fightT=0;koT=0;timeF=0;freeze=0;mode='fight';
+  var mine=CH[host?d.hch:d.gch];
+  $('lbm').textContent=mine.beam;$('lbt').textContent=mine.tpn;
+  for(var k in press)press[k]=0;
+  ov.style.display='none';$('fr').style.display='none';$('iv').style.display='none';inv=null;
+  document.body.classList.add('fighting');document.body.classList.add('net');
+}
+function remoteIn(f){
+  var I=f.in,r=net.rin;
+  for(var k in I)I[k]=0;
+  if(!r)return;
+  I.l=r[0];I.r=r[1];I.u=r[2];I.b=r[3];I.p=r[4];I.k=r[5];I.s=r[6];I.m=r[7];I.t=r[8];I.x=r[9];
+}
+function packF(f){
+  function q(v){return Math.round(v*10)/10;}
+  return [q(f.x),q(f.y),q(f.vx),q(f.vy),f.f,q(f.hp),q(f.ki),ST.indexOf(f.st),f.t,f.hs,f.blk?1:0,f.ssj,f.inv,Math.round(f.wk*100)/100,f.combo,f.comboT,f.pop];
+}
+function sendState(){
+  var pr=projs.map(function(q){return [Math.round(q.x),Math.round(q.y),q.vx,q.o===p1?0:1];});
+  send({t:'gs',s:{a:packF(p1),b:packF(p2),p:pr,fT:fightT,kT:koT,tF:timeF}});
+}
+function aF(f,a){
+  var os=f.st,oh=f.hp,oss=f.ssj;
+  f.x=a[0];f.y=a[1];f.vx=a[2];f.vy=a[3];f.f=a[4];f.hp=a[5];f.ki=a[6];f.st=ST[a[7]]||'idle';f.t=a[8];f.hs=a[9];
+  f.blk=!!a[10];f.ssj=a[11];f.inv=a[12];f.wk=a[13];f.combo=a[14];f.comboT=a[15];f.pop=a[16];
+  if(f.st=='hit'&&os!='hit'&&oh-f.hp>=3){
+    spark(f.x,f.y-60,'#ffcf5a',13);ring(f.x,f.y-60,'#fff4a8');burst(f.x,f.y-60,16,'#ff4a2a');burst(f.x,f.y-60,9,'#ffffff');shake=7;
+  }
+  if(f.st=='ko'&&os!='ko'){flash=0.85;shake=10;cracks.push({x:f.x,l:120});}
+  if(f.ssj>0&&oss<=0){
+    spark(f.x,f.y-55,'#ffe14a',22);ring(f.x,f.y-55,'#ffe14a');ring(f.x,f.y-30,'#fff');ring(f.x,GR+2,'#ffe14a',0.25);
+    burst(f.x,f.y-55,26,'#ffe14a');shake=10;flash=0.7;cracks.push({x:f.x,l:120});
+  }
+  if(f.st=='tp'&&os!='tp'&&f.d.kind=='tele'){spark(f.x,f.y-55,'#9fe8ff',10);burst(f.x,f.y-55,14,'#9fe8ff');}
+}
+function applySnap(s){
+  aF(p1,s.a);aF(p2,s.b);
+  projs=s.p.map(function(q){var o=q[3]?p2:p1;return {x:q[0],y:q[1],vx:q[2],c:o.d.bc,r:9,o:o};});
+  fightT=s.fT;koT=s.kT;timeF=s.tF;
+}
+var tmpF={in:{l:0,r:0,u:0,b:0,p:0,k:0,s:0,m:0,t:0,x:0}};
+function sendIn(){
+  var I=tmpF.in;plIn(tmpF);
+  var a=[+I.l.toFixed(2),+I.r.toFixed(2),I.u,I.b,I.p,I.k,I.s,I.m,I.t,I.x],s=a.join();
+  if(s!==net.last){net.last=s;send({t:'gi',i:a});}
+}
+function guestStep(){
+  if(!net.over)sendIn();
+  projs.forEach(function(q){q.x+=q.vx;});
+  [p1,p2].forEach(function(f){
+    f.t++;f.x+=f.vx;f.vy+=G;f.y+=f.vy;
+    if(f.y>=GR){f.y=GR;f.vy=0;}
+    f.x=Math.max(30,Math.min(W-30,f.x));
+    var fast=f.st=='tp'||Math.abs(f.vx)>5||(f.st=='kick'&&f.t>=6&&f.t<=14)||(f.st=='punch'&&f.t>=3&&f.t<=10);
+    if(fast&&frame%2==0&&f.st!='ko')f.tr.push({d:f.d,x:f.x,y:f.y,f:f.f,st:f.st,t:f.t,vx:f.vx,wk:f.wk,ssj:f.ssj,blk:false,l:10});
+    f.tr.forEach(function(g){g.l--;});
+    f.tr=f.tr.filter(function(g){return g.l>0;});
+    if(f.comboT>0){f.comboT--;if(f.comboT==0)f.combo=0;}
+    if(f.pop>0)f.pop--;
+    f.hpd=Math.max(f.hp,f.hpd-0.35);
+  });
+}
+function resultSent(w,mine){
+  if(!net){send({t:'ai',win:w===mine});return;}
+  if(net.role=='host'&&!net.over){net.over=true;send({t:'over',win:w===p1?'host':'guest'});}
+}
+function onEnd(d){
+  if(ME){ME.coins=d.coins;saveLocal();refreshMe();}
+  if(!net)return;
+  net.over=true;
+  if(mode!='over'){endMatch(d.win=='guest'?p2:p1);}
+  showGain(d.gain,d.coins);
+}
+function onLeft(d){
+  if(ME&&d.coins!=null){ME.coins=d.coins;saveLocal();refreshMe();}
+  if(!net||net.over)return;
+  net.over=true;
+  if(mode=='fight'){
+    mode='over';
+    $('tt').textContent='¡Ganaste!';$('sub').textContent='Tu rival salió de la pelea.';
+    ov.style.display='flex';document.body.classList.remove('fighting');
+    showGain(d.gain,d.coins);
+  }
+}
+function netLost(){
+  net.over=true;mode='over';
+  $('tt').textContent='Conexión perdida';$('sub').textContent='Se cortó la conexión con el servidor.';
+  ov.style.display='flex';document.body.classList.remove('fighting');
+}
+function quitFight(){
+  if(net&&!net.over)send({t:'leave'});
+  net=null;document.body.classList.remove('net');document.body.classList.remove('fighting');
+  p1=mk(CH.goku,W*0.3,1,false);p2=mk(CH.vegeta,W*0.7,-1,false);
+  projs=[];sparks=[];rings=[];bursts=[];cracks=[];
+  mode='menu';$('tt').textContent='Dragon Stick Fighters';$('sub').textContent='Elige tu luchador';
+  ov.style.display='flex';
+}
+
+/* ----- botones de las pantallas ----- */
+$('lgo').onclick=function(){
+  var n=$('lname').value.split(' ').filter(Boolean).join(' ').slice(0,12);
+  if(n.length<2){$('lmsg').textContent='Escribe un nombre de al menos 2 letras';return;}
+  var sv=loadLocal();
+  pendLogin=(sv&&sv.name&&sv.name.toLowerCase()==n.toLowerCase())?sv:{name:n,token:''};
+  if(ws&&ws.readyState===1){$('lmsg').textContent='Entrando...';doLogin(pendLogin);}
+  else $('lmsg').textContent='Conectando con el servidor...';
+};
+$('lname').addEventListener('keydown',function(e){if(e.key=='Enter')$('lgo').click();});
+$('bfr').onclick=function(){
+  if(!ME)return;
+  renderFriends();$('fmsg').textContent='';$('fcan').style.display='none';$('fr').style.display='flex';send({t:'frl'});
+};
+$('fback').onclick=function(){$('fr').style.display='none';};
+$('fadd').onclick=function(){
+  var id=$('fid').value.trim().toUpperCase();
+  if(id.length!=6){$('fmsg').textContent='El ID tiene 6 letras o números';return;}
+  send({t:'addf',id:id});$('fid').value='';
+};
+$('dg').onclick=function(){setDuel('goku');};
+$('dv').onclick=function(){setDuel('vegeta');};
+$('fcan').onclick=function(){send({t:'canc'});$('fcan').style.display='none';$('fmsg').textContent='';};
+$('iva').onclick=function(){if(!inv)return;send({t:'acc',id:inv.from,ch:duelCh});$('iv').style.display='none';inv=null;};
+$('ivd').onclick=function(){if(inv)send({t:'dec',id:inv.from});$('iv').style.display='none';inv=null;};
+$('ex').onclick=quitFight;
+$('blo').onclick=function(){
+  try{localStorage.removeItem('dsf_acc');}catch(e){}
+  ME=null;if(ws)ws.close();
+  $('lg').style.display='flex';$('lname').value='';$('lmsg').textContent='';
+};
+function copyId(){
+  if(!ME)return;
+  try{navigator.clipboard.writeText(ME.id).then(function(){toast('ID copiado: '+ME.id);},function(){toast('Tu ID es '+ME.id);});}
+  catch(e){toast('Tu ID es '+ME.id);}
+}
+$('mid').onclick=copyId;$('myid2').onclick=copyId;
+setInterval(function(){send({t:'p'});},25000);
+var sv0=loadLocal();
+if(sv0&&sv0.name){$('lname').value=sv0.name;$('lmsg').textContent='Entrando...';}
+connect();
+
 fit();
 p1=mk(CH.goku,W*0.3,1,false);p2=mk(CH.vegeta,W*0.7,-1,false);
 requestAnimationFrame(loop);
@@ -1035,9 +1374,284 @@ requestAnimationFrame(loop);
 
 const PORT = process.env.PORT || 8123;
 
-http.createServer((req, res) => {
+/* ================= cuentas (se guardan en cuentas.json) ================= */
+const DB = path.join(__dirname, 'cuentas.json');
+let accounts = {};              // clave: nombre en minusculas
+try { accounts = JSON.parse(fs.readFileSync(DB, 'utf8')); } catch (e) {}
+const byId = {};                // id -> cuenta
+const online = {};              // id -> conexion
+for (const k in accounts) byId[accounts[k].id] = accounts[k];
+let saveT = null;
+function save() {
+  if (saveT) return;
+  saveT = setTimeout(() => { saveT = null; fs.writeFile(DB, JSON.stringify(accounts), () => {}); }, 1500);
+}
+function newId() {
+  const A = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (;;) {
+    let s = '';
+    for (let i = 0; i < 6; i++) s += A[crypto.randomInt(A.length)];
+    if (!byId[s]) return s;
+  }
+}
+
+/* ================= servidor HTTP + WebSocket hecho a mano ================= */
+const server = http.createServer((req, res) => {
+  if (req.url === '/health') { res.end('ok'); return; }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
   res.end(HTML);
-}).listen(PORT, '0.0.0.0', () => {
+});
+
+const GUID = '258EAFA5-E914-47DA-95CA-C5AB0DC85B11';
+function frame(op, data) {
+  const n = data.length;
+  let h;
+  if (n < 126) h = Buffer.from([0x80 | op, n]);
+  else if (n < 65536) { h = Buffer.alloc(4); h[0] = 0x80 | op; h[1] = 126; h.writeUInt16BE(n, 2); }
+  else { h = Buffer.alloc(10); h[0] = 0x80 | op; h[1] = 127; h.writeBigUInt64BE(BigInt(n), 2); }
+  return Buffer.concat([h, data]);
+}
+function snd(c, o) {
+  if (!c || c.sock.destroyed || !c.sock.writable) return;
+  c.sock.write(frame(1, Buffer.from(JSON.stringify(o))));
+}
+
+server.on('upgrade', (req, sock) => {
+  const key = req.headers['sec-websocket-key'];
+  if (!key) { sock.destroy(); return; }
+  const acc = crypto.createHash('sha1').update(key + GUID).digest('base64');
+  sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + acc + '\r\n\r\n');
+  sock.setNoDelay(true);
+  const c = { sock, acc: null, room: null, out: null, inv: null, buf: Buffer.alloc(0), frag: null };
+  sock.on('data', d => {
+    c.buf = Buffer.concat([c.buf, d]);
+    try { parse(c); } catch (e) { sock.destroy(); }
+  });
+  sock.on('close', () => drop(c));
+  sock.on('error', () => sock.destroy());
+});
+
+function parse(c) {
+  for (;;) {
+    const b = c.buf;
+    if (b.length < 2) return;
+    const op = b[0] & 15, fin = b[0] & 128, masked = b[1] & 128;
+    let len = b[1] & 127, off = 2;
+    if (len === 126) { if (b.length < 4) return; len = b.readUInt16BE(2); off = 4; }
+    else if (len === 127) { if (b.length < 10) return; len = Number(b.readBigUInt64BE(2)); off = 10; }
+    if (len > 200000) { c.sock.destroy(); return; }
+    const mk = masked ? 4 : 0;
+    if (b.length < off + mk + len) return;
+    let data = b.slice(off + mk, off + mk + len);
+    if (masked) {
+      const m = b.slice(off, off + 4), o = Buffer.alloc(len);
+      for (let i = 0; i < len; i++) o[i] = data[i] ^ m[i & 3];
+      data = o;
+    }
+    c.buf = b.slice(off + mk + len);
+    if (op === 8) { c.sock.end(); return; }
+    if (op === 9) { c.sock.write(frame(10, data.slice(0, 125))); continue; }
+    if (op === 1 || op === 0) {
+      if (op === 1) c.frag = [data]; else if (c.frag) c.frag.push(data);
+      if (fin && c.frag) {
+        const s = Buffer.concat(c.frag).toString('utf8');
+        c.frag = null;
+        onMsg(c, s);
+      }
+    }
+  }
+}
+setInterval(() => { for (const id in online) { const c = online[id]; if (!c.sock.destroyed) c.sock.write(frame(9, Buffer.alloc(0))); } }, 25000);
+
+/* ================= logica ================= */
+const CHS = ['goku', 'vegeta'];
+const WIN = 25, LOSE = 5, MINMS = 15000;
+
+function friendsOf(a) {
+  return a.friends.map(id => {
+    const f = byId[id];
+    if (!f) return null;
+    const c = online[f.id];
+    return { id: f.id, name: f.name, on: !!c, busy: !!(c && c.room) };
+  }).filter(Boolean);
+}
+function pushFriends(a) { const c = online[a.id]; if (c) snd(c, { t: 'friends', list: friendsOf(a) }); }
+function tellFriends(a) { a.friends.forEach(id => { const f = byId[id]; if (f) pushFriends(f); }); }
+function err(c, m, x) { snd(c, { t: 'err', m, x }); }
+
+function cancelChal(c, msg) {
+  if (!c.out) return;
+  clearTimeout(c.out.t);
+  const tg = online[c.out.to];
+  if (tg && tg.inv && c.acc && tg.inv.from === c.acc.id) { tg.inv = null; snd(tg, { t: 'invx' }); }
+  c.out = null;
+  if (msg) snd(c, { t: 'st', m: msg, x: 1 });
+}
+function leaveRoom(c) {
+  const r = c.room;
+  if (!r) return;
+  r.h.room = null; r.g.room = null;
+  const o = r.h === c ? r.g : r.h;
+  if (!r.over) {
+    r.over = true;
+    let gain = 0;
+    if (o.acc && Date.now() - r.t0 >= MINMS) { gain = WIN; o.acc.coins += gain; save(); }
+    snd(o, { t: 'left', gain, coins: o.acc ? o.acc.coins : 0 });
+  }
+}
+function cleanup(c) {
+  if (c.out) cancelChal(c, null);
+  if (c.inv && c.acc) {
+    const hc = online[c.inv.from];
+    if (hc && hc.out && hc.out.to === c.acc.id) { clearTimeout(hc.out.t); hc.out = null; snd(hc, { t: 'st', m: c.acc.name + ' se desconectó', x: 1 }); }
+  }
+  c.inv = null;
+  if (c.room) leaveRoom(c);
+}
+function drop(c) {
+  const a = c.acc;
+  cleanup(c);
+  if (a && online[a.id] === c) { delete online[a.id]; tellFriends(a); }
+  c.acc = null;
+}
+
+function onMsg(c, s) {
+  let d;
+  try { d = JSON.parse(s); } catch (e) { return; }
+  if (!d || typeof d.t !== 'string') return;
+
+  if (d.t === 'login') {
+    if (c.acc) { snd(c, { t: 'me', name: c.acc.name, id: c.acc.id, coins: c.acc.coins, token: c.acc.token, friends: friendsOf(c.acc) }); return; }
+    const name = String(d.name || '').split(' ').filter(Boolean).join(' ').replace(/[<>&"]/g, '').slice(0, 12);
+    if (name.length < 2) return err(c, 'El nombre debe tener al menos 2 letras');
+    const k = name.toLowerCase();
+    const tok = typeof d.token === 'string' ? d.token.slice(0, 64) : '';
+    let a = accounts[k];
+    if (a) {
+      if (a.token !== tok) return err(c, 'Ese nombre ya está en uso', 'taken');
+    } else {
+      const rid = String(d.id || '').toUpperCase();
+      a = { name, id: null, token: null, coins: 100, friends: [] };
+      if (tok.length >= 16 && /^[A-Z2-9]{6}$/.test(rid) && !byId[rid]) {
+        // cuenta que el celular recuerda y el servidor perdió (Render borra los archivos al reiniciar)
+        a.id = rid; a.token = tok;
+        if (typeof d.coins === 'number' && d.coins >= 0) a.coins = Math.min(1000000, Math.floor(d.coins));
+        if (Array.isArray(d.friends)) a.friends = d.friends.filter(x => typeof x === 'string' && byId[x] && x !== rid).slice(0, 100);
+      } else {
+        a.id = newId(); a.token = crypto.randomBytes(12).toString('hex');
+      }
+      accounts[k] = a; byId[a.id] = a; save();
+    }
+    const old = online[a.id];
+    if (old && old !== c) {
+      cleanup(old);
+      old.acc = null;
+      snd(old, { t: 'err', m: 'Tu cuenta se abrió en otro lugar', x: 'kick' });
+      old.sock.end();
+    }
+    c.acc = a; online[a.id] = c;
+    snd(c, { t: 'me', name: a.name, id: a.id, coins: a.coins, token: a.token, friends: friendsOf(a) });
+    tellFriends(a);
+    return;
+  }
+
+  const a = c.acc;
+  if (!a) return;
+
+  if (d.t === 'frl') { pushFriends(a); return; }
+
+  if (d.t === 'addf') {
+    const id = String(d.id || '').trim().toUpperCase();
+    const f = byId[id];
+    if (!f) return err(c, 'No existe ese ID');
+    if (f === a) return err(c, 'Ese es tu propio ID');
+    if (a.friends.includes(id)) return err(c, 'Ya es tu amigo');
+    a.friends.push(id);
+    if (!f.friends.includes(a.id)) f.friends.push(a.id);
+    save();
+    pushFriends(a); pushFriends(f);
+    snd(c, { t: 'ok', m: f.name + ' agregado como amigo' });
+    const fc = online[f.id];
+    if (fc) snd(fc, { t: 'ok', m: a.name + ' te agregó como amigo' });
+    return;
+  }
+
+  if (d.t === 'chal') {
+    const id = String(d.id || '');
+    if (!a.friends.includes(id)) return err(c, 'Primero agrégalo como amigo');
+    const fc = online[id];
+    if (!fc) return err(c, 'Tu amigo no está conectado');
+    if (c.room) return err(c, 'Ya estás en una pelea');
+    if (fc.room) return err(c, 'Tu amigo está en otra pelea');
+    if (fc.inv) return err(c, 'Tu amigo tiene otro reto pendiente');
+    if (c.out) cancelChal(c, null);
+    const ch = CHS.includes(d.ch) ? d.ch : 'goku';
+    c.out = { to: id, ch, t: setTimeout(() => cancelChal(c, 'No respondió a tiempo'), 30000) };
+    fc.inv = { from: a.id };
+    snd(fc, { t: 'inv', from: a.id, name: a.name, ch });
+    snd(c, { t: 'st', m: 'Reto enviado a ' + fc.acc.name + '. Esperando respuesta...' });
+    return;
+  }
+
+  if (d.t === 'canc') { cancelChal(c, 'Reto cancelado'); return; }
+
+  if (d.t === 'dec') {
+    const hid = String(d.id || '');
+    if (c.inv && c.inv.from === hid) {
+      c.inv = null;
+      const hc = online[hid];
+      if (hc && hc.out && hc.out.to === a.id) { clearTimeout(hc.out.t); hc.out = null; snd(hc, { t: 'st', m: a.name + ' rechazó el reto', x: 1 }); }
+    }
+    return;
+  }
+
+  if (d.t === 'acc') {
+    const hid = String(d.id || '');
+    const hc = online[hid];
+    if (!c.inv || c.inv.from !== hid || !hc || !hc.out || hc.out.to !== a.id || c.room || hc.room) return;
+    clearTimeout(hc.out.t);
+    const hch = hc.out.ch;
+    hc.out = null; c.inv = null;
+    let gch = CHS.includes(d.ch) ? d.ch : (hch === 'goku' ? 'vegeta' : 'goku');
+    if (gch === hch) gch = hch === 'goku' ? 'vegeta' : 'goku';
+    const r = { h: hc, g: c, over: false, t0: Date.now() };
+    hc.room = r; c.room = r;
+    snd(hc, { t: 'room', role: 'host', opp: a.name, hch, gch });
+    snd(c, { t: 'room', role: 'guest', opp: hc.acc.name, hch, gch });
+    tellFriends(a); tellFriends(hc.acc);
+    return;
+  }
+
+  if (d.t === 'gi') { if (c.room && c.room.g === c && !c.room.over) snd(c.room.h, { t: 'gi', i: d.i }); return; }
+  if (d.t === 'gs') { if (c.room && c.room.h === c && !c.room.over) snd(c.room.g, { t: 'gs', s: d.s }); return; }
+
+  if (d.t === 'over') {
+    const r = c.room;
+    if (!r || r.h !== c || r.over) return;
+    r.over = true;
+    const win = d.win === 'guest' ? 'guest' : 'host';
+    const ok = Date.now() - r.t0 >= MINMS;
+    const gh = ok ? (win === 'host' ? WIN : LOSE) : 0;
+    const gg = ok ? (win === 'guest' ? WIN : LOSE) : 0;
+    r.h.acc.coins += gh; r.g.acc.coins += gg; save();
+    snd(r.h, { t: 'end', win, gain: gh, coins: r.h.acc.coins });
+    snd(r.g, { t: 'end', win, gain: gg, coins: r.g.acc.coins });
+    r.h.room = null; r.g.room = null;
+    tellFriends(r.h.acc); tellFriends(r.g.acc);
+    return;
+  }
+
+  if (d.t === 'leave') { if (c.room) { const x = c.room; leaveRoom(c); tellFriends(a); if (x) { const o = x.h === c ? x.g : x.h; if (o.acc) tellFriends(o.acc); } } return; }
+
+  if (d.t === 'ai') {
+    const now = Date.now();
+    let gain = 0;
+    if (now - (a.lastAi || 0) >= 20000) { a.lastAi = now; gain = d.win ? 10 : 2; a.coins += gain; save(); }
+    snd(c, { t: 'coins', coins: a.coins, gain });
+    return;
+  }
+}
+
+server.listen(PORT, '0.0.0.0', () => {
   console.log('Dragon Stick Fighters en el puerto ' + PORT);
 });
