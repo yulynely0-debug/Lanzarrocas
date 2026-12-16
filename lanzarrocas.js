@@ -77,9 +77,46 @@ body.fighting #stk{display:block}
 .ls #pad{position:absolute;left:0;right:0;bottom:0;background:transparent;border:0;box-shadow:none;padding:0 calc(14*var(--u)) calc(8px + env(safe-area-inset-bottom))}
 .ls .sk::after{opacity:.9}
 input{user-select:text;-webkit-user-select:text}
-#ov{justify-content:flex-start;overflow-y:auto;touch-action:pan-y}
-#ov>:first-child{margin-top:auto}
-#ov>:last-child{margin-bottom:auto}
+#ov{align-items:stretch;justify-content:space-between;gap:6px;padding:10px;text-align:left;background:linear-gradient(180deg,rgba(8,3,20,.78) 0,rgba(8,3,20,.12) 30%,rgba(8,3,20,.08) 58%,rgba(8,3,20,.85) 100%)}
+#lbTop{display:flex;align-items:center;gap:8px;font-family:system-ui,sans-serif}
+#prof{display:flex;align-items:center;gap:8px;background:rgba(20,10,44,.88);border:1px solid #7a5a2a;border-radius:14px;padding:4px 12px 4px 4px;min-width:0}
+#av{flex:none;width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ff9a1f,#b3341c);display:flex;align-items:center;justify-content:center;font:400 20px Impact,'Arial Black',sans-serif;color:#1a0d00;border:2px solid #ffd93b}
+#prof b{display:block;font-size:15px;color:#ffe9a8;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#prof small{font-size:11px;color:#bba8e0}
+.chip{display:flex;align-items:center;gap:6px;background:rgba(20,10,44,.88);border:1px solid #7a5a2a;border-radius:14px;padding:6px 12px;font-size:16px;color:#ffd93b;font-weight:700}
+.coin{width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff2a8,#f0b020 55%,#8a5a00);border:1px solid #fff2b8}
+.sp{flex:1}
+.ib{width:40px;height:40px;border-radius:12px;font-size:18px;background:rgba(20,10,44,.88);flex-direction:row}
+#blo{width:auto;padding:0 12px;font-size:14px;font-family:system-ui,sans-serif}
+#lbMid{flex:1;display:flex;min-height:0;gap:8px}
+#lbSide{display:flex;flex-direction:column;gap:8px;width:124px;font-family:system-ui,sans-serif}
+.side{width:100%;height:44px;flex-direction:row;justify-content:space-between;padding:0 12px;font-size:15px;font-weight:700;background:rgba(20,10,44,.88);border-color:#7a5a2a}
+.side em{min-width:20px;height:20px;border-radius:10px;background:#4cff6a;color:#06240c;font:700 12px/20px system-ui,sans-serif;font-style:normal;text-align:center;padding:0 5px}
+.side em:empty{display:none}
+#lbMsg{flex:1;text-align:center;align-self:flex-start}
+#ov #lbMsg h1{font-size:26px;margin:0}
+#ov #lbMsg p{max-width:none;margin:2px 0 0;font-size:13px}
+#lbBot{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+#lbPick{display:flex;align-items:center;gap:8px;background:rgba(20,10,44,.9);border:1px solid #7a5a2a;border-radius:16px;padding:8px 10px;font-family:system-ui,sans-serif}
+.arw{width:40px;height:40px;font-size:28px;border-radius:50%;line-height:1;flex:none}
+#pinfo{min-width:140px;display:flex;flex-direction:column;gap:3px}
+#pname{font:400 22px Impact,'Arial Black',sans-serif;color:#ffd93b}
+#ptrait{font-size:11px;color:#bba8e0}
+.bar{display:flex;align-items:center;gap:6px;font-size:10px;color:#d9c9f5}
+.bar span{width:56px}
+.bar u{flex:1;height:6px;background:#241238;border-radius:3px;overflow:hidden;text-decoration:none}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#ff9a1f,#ffd93b)}
+#lbPlay{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-family:system-ui,sans-serif}
+#pmode{font-size:12px;color:#d9c9f5}
+#play{width:min(46vw,230px);height:58px;font-size:30px;letter-spacing:2px;border-radius:14px;background:linear-gradient(#ffd93b,#ff9a1f);color:#1a0d00;border:3px solid #fff2b8;flex-direction:row;font-family:Impact,'Arial Black',sans-serif;box-shadow:0 0 18px rgba(255,154,31,.6);animation:pl 1.6s ease-in-out infinite}
+@keyframes pl{50%{box-shadow:0 0 30px rgba(255,217,59,.9)}}
+body:not(.ls) #lbSide{width:100px}
+body:not(.ls) #lbBot{flex-direction:column;align-items:stretch}
+body:not(.ls) #lbPlay{align-items:stretch}
+body:not(.ls) #play{width:100%}
+body:not(.ls) #lbPick{justify-content:space-between}
+body:not(.fighting) #pad{display:none}
+body:not(.fighting) #fs{display:none}
 .scr{position:fixed;left:0;top:0;right:0;bottom:0;z-index:2000;display:flex;background:rgba(10,4,24,.96);overflow-y:auto;touch-action:pan-y;font-family:system-ui,sans-serif}
 .box{margin:auto;width:92%;max-width:360px;padding:16px 4px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:stretch}
 .box h2{margin:0;font:400 28px Impact,'Arial Black',sans-serif;color:#ffd93b;text-shadow:3px 3px 0 #b3341c}
@@ -94,9 +131,6 @@ input{user-select:text;-webkit-user-select:text}
 .ln input{flex:1;min-width:0}
 .err{color:#ff8a7a!important}
 .mut{opacity:.75}
-#me{font-family:system-ui,sans-serif;font-size:14px;background:#1d0f36;border:1px solid #7a5a2a;border-radius:12px;padding:6px 12px;color:#ffe9a8}
-#me b{color:#ffd93b}
-.row2{display:flex;gap:10px}
 #fl{max-height:34vh;overflow-y:auto}
 .fr{display:flex;align-items:center;gap:8px;padding:6px 2px;border-bottom:1px solid #3a2a5a}
 .fn{flex:1;text-align:left;color:#ffe9a8;font-size:16px}
@@ -117,14 +151,31 @@ body.net.fighting #ex{display:flex}
   <div id="stage">
     <canvas id="c"></canvas>
     <div id="ov">
-      <h1 id="tt">Dragon Stick Fighters</h1>
-      <p id="sub">Elige tu luchador</p>
-      <div id="me"><span id="mn">-</span> &middot; ID <b id="mid" class="cp">------</b> &middot; <b id="mc">0</b> monedas</div>
-      <div class="row2"><button id="bfr" class="wb">Amigos</button><button id="blo" class="wb">Salir de cuenta</button></div>
-      <div class="pick"><button id="pg">Goku</button><button id="pv">Vegeta</button></div>
-      <button id="fs2" class="fsb">&#x26F6; Pantalla completa</button>
-      <p>Izquierda: toca para saltar o arrastra para sacar la palanca (arriba salta, abajo guarda). Derecha: Puño y Patada. Ki: toca para lanzar bola de ki, desliza arriba para Rayo, a la izquierda para Tele y a la derecha para SSJ.</p>
-      <p style="opacity:.5;font-size:11px">versión 13</p>
+      <div id="lbTop">
+        <div id="prof"><div id="av">?</div><div><b id="mn">-</b><small>ID <span id="mid" class="cp">------</span></small></div></div>
+        <div class="chip"><i class="coin"></i><span id="mc">0</span></div>
+        <div class="sp"></div>
+        <button class="ib fsb" title="Pantalla completa">&#x26F6;</button>
+        <button id="blo" class="ib" title="Salir de cuenta">Salir</button>
+      </div>
+      <div id="lbMid">
+        <div id="lbSide">
+          <button id="bfr" class="side"><span>Amigos</span><em id="fcnt"></em></button>
+          <button id="bhow" class="side"><span>Cómo jugar</span></button>
+        </div>
+        <div id="lbMsg"><h1 id="tt">Dragon Stick Fighters</h1><p id="sub">Elige tu luchador y pulsa JUGAR</p></div>
+      </div>
+      <div id="lbBot">
+        <div id="lbPick">
+          <button id="pprev" class="arw">&#8249;</button>
+          <div id="pinfo"><b id="pname">Goku</b><small id="ptrait"></small>
+            <div class="bar"><span>Poder</span><u><i id="spw"></i></u></div>
+            <div class="bar"><span>Velocidad</span><u><i id="ssp"></i></u></div>
+          </div>
+          <button id="pnext" class="arw">&#8250;</button>
+        </div>
+        <div id="lbPlay"><small id="pmode">Pelea contra la IA</small><button id="play">JUGAR</button></div>
+      </div>
     </div>
   </div>
   <div id="pad">
@@ -168,6 +219,16 @@ body.net.fighting #ex{display:flex}
     <h2 id="ivt">Reto</h2>
     <p id="ivs"></p>
     <div class="ln"><button id="iva" class="wb big">Aceptar</button><button id="ivd" class="wb">Rechazar</button></div>
+  </div>
+</div>
+<div class="scr" id="hw" style="display:none">
+  <div class="box">
+    <h2>Cómo jugar</h2>
+    <p>Izquierda: toca para saltar o arrastra para sacar la palanca (arriba salta, abajo guarda).</p>
+    <p>Derecha: Puño y Patada.</p>
+    <p>Ki: toca para lanzar una bola de ki, desliza hacia arriba para el Rayo, a la izquierda para Tele y a la derecha para SSJ.</p>
+    <p class="mut">En PC: A y D mover, W saltar, S guardia, J puño, K patada, L ki, U rayo, I tele, O SSJ.</p>
+    <button id="hwc" class="wb big">Entendido</button>
   </div>
 </div>
 <button id="ex">Salir</button>
@@ -413,8 +474,7 @@ function pollGP(){
     var d=on(+n);
     if(d&&!gpPrev[n]){
       if(mode=='fight')press[map[n]]=6;
-      else if(n==0)start('goku');
-      else if(n==1)start('vegeta');
+      else if(n==0||n==1)start(selCh);
     }
     gpPrev[n]=d;
   }
@@ -928,7 +988,8 @@ function render(){
   cx.save();
   if(shake>0.3){cx.translate((Math.random()-0.5)*shake*2,(Math.random()-0.5)*shake*2);shake*=0.85;}else shake=0;
   bg();
-  if(p1){
+  if(lobbyOn()){drawPreview();}
+  else if(p1){
     [p1,p2].forEach(function(f){f.tr.forEach(function(g){drawF(g,g.l/10*0.4);});});
     drawF(p1);drawF(p2);
   }
@@ -948,7 +1009,7 @@ function render(){
   vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(6,0,18,.55)');
   cx.fillStyle=vg;cx.fillRect(0,0,W,H);
   if(flash>0){cx.globalAlpha=Math.min(1,flash);cx.fillStyle='#fff';cx.fillRect(0,0,W,H);cx.globalAlpha=1;}
-  if(p1&&mode!='menu'){
+  if(p1&&mode!='menu'&&!lobbyOn()){
     hud();
     if(fightT<50)txt('¡PELEA!',W/2,H*0.35,54+Math.sin(fightT*0.3)*4,'#ffd93b');
     if(koT>0)txt('¡K.O.!',W/2,H*0.35,66,'#ff4a3a');
@@ -959,6 +1020,7 @@ var last=0,acc=0;
 function loop(ts){
   var dt=Math.min(100,ts-last);last=ts;acc+=dt;
   pollGP();
+  var lo0=lobbyOn();if(lo0!==lobbyLast){lobbyLast=lo0;fit();}
   while(acc>=16.67){acc-=16.67;step();if(net&&net.role=='host'&&!net.over&&frame%2==0)sendState();}
   render();
   requestAnimationFrame(loop);
@@ -1068,8 +1130,6 @@ addEventListener('blur',function(){
   for(var g in src.kb)src.kb[g]=0;
   src.tb.u=0;src.tb.b=0;
 });
-document.getElementById('pg').onclick=function(){start('goku');};
-document.getElementById('pv').onclick=function(){start('vegeta');};
 
 /* ---------- pantalla completa ---------- */
 var fsbs=document.querySelectorAll('.fsb'),de=document.documentElement;
@@ -1108,7 +1168,7 @@ function saveLocal(){
 }
 function send(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));}
 function toast(m){var t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(function(){t.style.display='none';},3500);}
-function refreshMe(){if(!ME)return;$('mn').textContent=ME.name;$('mid').textContent=ME.id;$('mc').textContent=ME.coins;$('myid2').textContent=ME.id;}
+function refreshMe(){if(!ME)return;$('av').textContent=ME.name.charAt(0).toUpperCase();$('mn').textContent=ME.name;$('mid').textContent=ME.id;$('mc').textContent=ME.coins;$('myid2').textContent=ME.id;}
 function showGain(g,c){$('sub').textContent+=(g>0?' +'+g+' monedas.':'')+' Tienes '+c+' monedas.';}
 
 function doLogin(s){
@@ -1192,6 +1252,7 @@ function onNet(d){
 /* ----- amigos ----- */
 function renderFriends(){
   var box=$('fl');box.textContent='';
+  var onl=0;((ME&&ME.friends)||[]).forEach(function(f){if(f.on)onl++;});$('fcnt').textContent=onl?onl:'';
   if(!ME||!ME.friends||!ME.friends.length){
     var p=document.createElement('p');p.className='mut';p.textContent='Aún no tienes amigos. Pídele su ID y agrégalo.';box.appendChild(p);return;
   }
@@ -1364,6 +1425,35 @@ setInterval(function(){send({t:'p'});},25000);
 var sv0=loadLocal();
 if(sv0&&sv0.name){$('lname').value=sv0.name;$('lmsg').textContent='Entrando...';}
 connect();
+
+/* ---------- lobby ---------- */
+var selCh='goku',lobbyF=null;
+function lobbyOn(){return mode!='fight'&&ov.style.display!='none';}
+var lobbyLast=true;
+function drawPreview(){
+  if(!lobbyF||lobbyF.d!==CH[selCh])lobbyF=mk(CH[selCh],W*0.5,1,false);
+  var x=W*0.5,gy=W>600?GR:Math.round(H*0.6),k=Math.min(2.2,H/260);
+  lobbyF.x=x;lobbyF.y=GR;
+  cx.fillStyle='rgba(190,110,255,.25)';cx.beginPath();cx.ellipse(x,gy+8,100,16,0,0,7);cx.fill();
+  cx.save();cx.translate(x,gy);cx.scale(k,k);cx.translate(-x,-GR);
+  drawF(lobbyF);cx.restore();
+}
+function setSel(c){
+  selCh=c;var d=CH[c];
+  $('pname').textContent=d.name;
+  $('ptrait').textContent='Rayo '+d.beam+' · '+(d.kind=='tele'?'Teletransporte':'Embestida');
+  $('spw').style.width=Math.round(d.pow/1.2*100)+'%';
+  $('ssp').style.width=Math.round(d.spd/3.6*100)+'%';
+  setDuel(c);
+  try{localStorage.setItem('dsf_ch',c);}catch(e){}
+}
+$('pprev').onclick=function(){setSel(selCh=='goku'?'vegeta':'goku');};
+$('pnext').onclick=function(){setSel(selCh=='goku'?'vegeta':'goku');};
+$('play').onclick=function(){start(selCh);};
+$('bhow').onclick=function(){$('hw').style.display='flex';};
+$('hwc').onclick=function(){$('hw').style.display='none';};
+var ch0=null;try{ch0=localStorage.getItem('dsf_ch');}catch(e){}
+setSel(ch0=='vegeta'?'vegeta':'goku');
 
 fit();
 p1=mk(CH.goku,W*0.3,1,false);p2=mk(CH.vegeta,W*0.7,-1,false);
