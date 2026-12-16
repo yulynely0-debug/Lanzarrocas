@@ -1,4 +1,4 @@
-// DRAGON STICK FIGHTERS v8 - todo en un solo archivo (servidor + juego).
+// DRAGON STICK FIGHTERS v10 - todo en un solo archivo (servidor + juego).
 // Ejecutar:  node lanzarrocas.js   y abrir  http://127.0.0.1:8123
 const http = require('http');
 
@@ -14,14 +14,9 @@ html,body{margin:0;height:100%;background:#0b0618;color:#ffe9a8;font-family:Impa
 #app{position:fixed;left:0;top:0;width:100%;height:100%;display:flex;flex-direction:column;overflow:hidden}
 #stage{flex:1;display:flex;align-items:center;justify-content:center;min-height:0;position:relative;overflow:hidden}
 canvas{display:block;background:#0b0618}
-#pad{flex:none;display:flex;justify-content:space-between;align-items:center;padding:6px 10px calc(6px + env(safe-area-inset-bottom));background:#0b0618;border-top:2px solid #3b2260}
-.g{display:grid;gap:6px}
-#L{grid-template-columns:repeat(2,58px)}
-#R{grid-template-columns:repeat(3,58px)}
 button{width:58px;height:54px;border-radius:12px;border:2px solid #7a5a2a;background:#2a1a4a;color:#ffe9a8;font:inherit;font-size:14px;line-height:1;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:none}
 button i{font-style:normal;font-size:10px;opacity:.7;margin-top:2px;font-family:system-ui,sans-serif}
 button.on{background:#ff9a1f;color:#1a0d00;border-color:#ffd93b}
-button.dim{opacity:.45}
 #fs{position:fixed;top:62px;left:50%;margin-left:-26px;width:52px;height:36px;z-index:1000;display:flex;font-size:22px;border-radius:10px;border:2px solid #ffd93b;background:#ff9a1f;color:#1a0d00;font-family:system-ui,sans-serif;opacity:.85}
 #fs2{width:auto;height:48px;padding:0 20px;flex-direction:row;font-size:18px;border:3px solid #ffd93b;background:#ff9a1f;color:#1a0d00}
 #ov{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(10,4,24,.82);text-align:center;padding:16px}
@@ -32,18 +27,56 @@ button.dim{opacity:.45}
 #pg{border-color:#ff7a1a;color:#ffb066}
 #pv{border-color:#4a6bff;color:#a9b8ff}
 
-.ls #pad{position:absolute;left:0;right:0;bottom:0;background:transparent;border:0;pointer-events:none;align-items:flex-end;padding:0 14px calc(8px + env(safe-area-inset-bottom))}
-.ls #pad .g{pointer-events:none}
-.ls #pad button{pointer-events:auto;width:58px;height:50px;background:rgba(42,26,74,.7)}
-.ls #pad button.on{background:#ff9a1f}
 .ls #ov{gap:6px;padding:8px}
 .ls #ov h1{font-size:26px}
 .ls #ov p{max-width:560px;font-size:12px;line-height:1.3}
 .ls .pick button{width:120px;height:56px;font-size:22px}
+
+:root{--u:1px}
+.dim{opacity:.4}
+#pad{flex:none;display:flex;justify-content:space-between;align-items:flex-end;padding:calc(8*var(--u)) calc(12*var(--u)) calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0e0724,#07030f);border-top:1px solid rgba(0,229,255,.45);box-shadow:0 -4px 22px rgba(0,229,255,.15);position:relative;z-index:5;pointer-events:none}
+.cl{display:flex;align-items:flex-end;gap:calc(10*var(--u))}
+.pc{display:flex;flex-direction:column;gap:calc(8*var(--u))}
+#sd{width:calc(116*var(--u));height:calc(116*var(--u))}
+#ra{position:relative;width:calc(210*var(--u));height:calc(176*var(--u))}
+.sk{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;color:var(--c);border:calc(1.5*var(--u)) solid var(--c);background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.2),rgba(12,7,34,.72) 62%);box-shadow:0 0 calc(12*var(--u)) var(--g),inset 0 0 calc(10*var(--u)) var(--g);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;pointer-events:auto;transition:transform .06s,background .06s,opacity .15s;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.pc .sk{position:relative;width:calc(48*var(--u));height:calc(48*var(--u))}
+.sk svg{width:calc(17*var(--u));height:calc(17*var(--u));fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.sk span{font:400 calc(8*var(--u))/1 Impact,'Arial Black',sans-serif;text-transform:uppercase;letter-spacing:.04em;margin-top:calc(1*var(--u))}
+.sk em{position:absolute;top:calc(-3*var(--u));right:calc(-3*var(--u));min-width:calc(16*var(--u));height:calc(16*var(--u));padding:0 calc(3*var(--u));border-radius:calc(8*var(--u));background:#0b0618;border:1px solid var(--c);color:var(--c);font:700 calc(9*var(--u))/calc(14*var(--u)) system-ui,sans-serif;font-style:normal;text-align:center}
+.sk.on{background:var(--c);color:#0b0618;transform:scale(.92);box-shadow:0 0 calc(22*var(--u)) var(--c)}
+#bp{left:calc(134*var(--u));top:calc(102*var(--u));width:calc(72*var(--u));height:calc(72*var(--u))}
+#bp svg{width:calc(28*var(--u));height:calc(28*var(--u))}
+#bp span{font-size:calc(10*var(--u))}
+#bk{left:calc(67*var(--u));top:calc(111*var(--u));width:calc(54*var(--u));height:calc(54*var(--u))}
+#bs{left:calc(90*var(--u));top:calc(58*var(--u));width:calc(52*var(--u));height:calc(52*var(--u))}
+#bm{left:calc(143*var(--u));top:calc(35*var(--u));width:calc(54*var(--u));height:calc(54*var(--u))}
+#bk svg,#bs svg,#bm svg{width:calc(21*var(--u));height:calc(21*var(--u))}
+#bt{left:calc(30*var(--u));top:calc(74*var(--u));width:calc(40*var(--u));height:calc(40*var(--u))}
+#bx{left:calc(96*var(--u));top:calc(2*var(--u));width:calc(40*var(--u));height:calc(40*var(--u))}
+#bt svg,#bx svg{width:calc(15*var(--u));height:calc(15*var(--u))}
+#bt span,#bx span{font-size:calc(7*var(--u))}
+#bt em,#bx em{min-width:calc(14*var(--u));height:calc(14*var(--u));font-size:calc(8*var(--u));line-height:calc(12*var(--u))}
+.pc .sk span{font-size:calc(7*var(--u))}
+#zl{position:fixed;left:0;bottom:0;width:50vw;height:calc(210*var(--u));z-index:4;touch-action:none;pointer-events:none}
+body.fighting #zl{pointer-events:auto}
+#stk{position:fixed;z-index:6;display:none;width:calc(116*var(--u));height:calc(116*var(--u));border-radius:50%;border:2px solid #00e5ff;background:radial-gradient(circle,rgba(0,229,255,.05) 35%,rgba(10,6,34,.7) 100%);box-shadow:0 0 calc(14*var(--u)) rgba(0,229,255,.45),inset 0 0 calc(16*var(--u)) rgba(0,229,255,.25);pointer-events:none;transition:opacity .2s}
+body.fighting #stk{display:block}
+#stk.ghost{opacity:.5}
+#stk::before{content:"";position:absolute;left:20%;top:20%;right:20%;bottom:20%;border-radius:50%;border:1px dashed rgba(0,229,255,.4)}
+#stk .ar{position:absolute;font:400 calc(10*var(--u))/1 system-ui,sans-serif;color:#00e5ff;opacity:.5}
+#knob{position:absolute;left:28%;top:28%;width:44%;height:44%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c9fbff,#19c9e6 55%,#04657a);box-shadow:0 0 calc(14*var(--u)) rgba(0,229,255,.8),inset 0 -4px 8px rgba(0,0,0,.35);transition:transform .12s ease-out}
+#stk.act{border-color:#8ff3ff;box-shadow:0 0 calc(22*var(--u)) rgba(0,229,255,.8),inset 0 0 calc(20*var(--u)) rgba(0,229,255,.4)}
+#stk.act #knob{transition:none;box-shadow:0 0 calc(24*var(--u)) #00e5ff,inset 0 -4px 8px rgba(0,0,0,.3)}
+.ls #pad{position:absolute;left:0;right:0;bottom:0;background:transparent;border:0;box-shadow:none;padding:0 calc(14*var(--u)) calc(8px + env(safe-area-inset-bottom))}
+.ls .sk{background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.14),rgba(12,7,34,.5) 62%)}
+.ls .sk.on{background:var(--c)}
 </style>
 </head>
 <body>
 <button id="fs" class="fsb" title="Pantalla completa">&#x26F6;</button>
+<div id="zl"></div>
+<div id="stk" class="ghost"><span class="ar" style="top:3%;left:calc(50% - 4px)">&#9650;</span><span class="ar" style="bottom:3%;left:calc(50% - 4px)">&#9660;</span><span class="ar" style="left:4%;top:calc(50% - 5px)">&#9664;</span><span class="ar" style="right:4%;top:calc(50% - 5px)">&#9654;</span><div id="knob"></div></div>
 <div id="app">
   <div id="stage">
     <canvas id="c"></canvas>
@@ -52,18 +85,25 @@ button.dim{opacity:.45}
       <p id="sub">Elige tu luchador</p>
       <div class="pick"><button id="pg">Goku</button><button id="pv">Vegeta</button></div>
       <button id="fs2" class="fsb">&#x26F6; Pantalla completa</button>
-      <p>Puño y patada. Ki (8): bola de energía. Rayo (50): Kamehameha o Galick Gun. Tele (20): Goku aparece detrás, Vegeta embiste. SSJ (60): más daño por 12 segundos. Guardia bloquea casi todo.</p>
-      <p style="opacity:.5;font-size:11px">versión 8</p>
+      <p>Toca en la mitad izquierda para sacar la palanca: mover, arriba salto, abajo guardia. A la derecha: Puño (botón grande), Patada, Ki (8), Rayo (50), Tele (20: Goku aparece detrás, Vegeta embiste) y SSJ (60): más daño por 12 segundos.</p>
+      <p style="opacity:.5;font-size:11px">versión 10</p>
     </div>
   </div>
   <div id="pad">
-    <div class="g" id="L">
-      <button data-k="u">Salto</button><button data-k="b">Guardia</button>
-      <button data-k="l">◀</button><button data-k="r">▶</button>
+    <div class="cl">
+      <div class="pc">
+        <div class="sk" id="bju" data-k="u" style="--c:#8ab4ff;--g:rgba(138,180,255,.3)"><svg viewBox="0 0 24 24"><path d="M6 13l6-6 6 6M6 19l6-6 6 6"/></svg><span>Salto</span></div>
+        <div class="sk" id="bgd" data-k="b" style="--c:#7dffe0;--g:rgba(125,255,224,.3)"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.5-3 7.5-7 9.5-4-2-7-5-7-9.5V6z"/></svg><span>Guardia</span></div>
+      </div>
+      <div id="sd"></div>
     </div>
-    <div class="g" id="R">
-      <button data-k="p">Puño</button><button data-k="k">Patada</button><button data-k="s" id="bs">Ki<i>8</i></button>
-      <button data-k="m" id="bm">Rayo<i>50</i></button><button data-k="t" id="bt">Tele<i>20</i></button><button data-k="x" id="bx">SSJ<i>60</i></button>
+    <div id="ra">
+      <div class="sk" id="bp" data-k="p" style="--c:#ff7a3d;--g:rgba(255,122,61,.35)"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.4 5.4 5.8.6-4.4 3.9 1.3 5.7L12 15.4 6.9 18.4l1.3-5.7L3.8 8.8l5.8-.6z"/></svg><span>Puño</span></div>
+      <div class="sk" id="bk" data-k="k" style="--c:#ff4d9d;--g:rgba(255,77,157,.3)"><svg viewBox="0 0 24 24"><path d="M4 19c6-1 12-7 15-14"/><path d="M9 20c5-1 10-6 12-12"/></svg><span>Patada</span></div>
+      <div class="sk" id="bs" data-k="s" style="--c:#6fd0ff;--g:rgba(111,208,255,.3)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span>Ki</span><em>8</em></div>
+      <div class="sk" id="bm" data-k="m" style="--c:#b57bff;--g:rgba(181,123,255,.3)"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="2.8"/><path d="M10 8.5h11M10 12h11M10 15.5h11"/></svg><span id="lbm">Kame</span><em>50</em></div>
+      <div class="sk" id="bt" data-k="t" style="--c:#3dffd0;--g:rgba(61,255,208,.3)"><svg viewBox="0 0 24 24"><path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/></svg><span id="lbt">Tele</span><em>20</em></div>
+      <div class="sk" id="bx" data-k="x" style="--c:#ffd93b;--g:rgba(255,217,59,.3)"><svg viewBox="0 0 24 24"><path d="M12 3c.6 3.6 4.6 5.2 4.6 9.8A4.6 4.6 0 0 1 12 17.4a4.6 4.6 0 0 1-4.6-4.6c0-2 1-3.2 2-4.2.1 1.7.9 2.6 1.9 2.8C11.3 9 11 6 12 3z"/></svg><span>SSJ</span><em>60</em></div>
     </div>
   </div>
 </div>
@@ -71,7 +111,7 @@ button.dim{opacity:.45}
 var cv=document.getElementById('c'),cx=cv.getContext('2d'),ov=document.getElementById('ov');
 var app=document.getElementById('app'),padEl=document.getElementById('pad');
 var W=800,H=400,GR=350,G=0.7,frame=0,mode='menu',fightT=0,koT=0,shake=0,flash=0,freeze=0,timeF=0,fxI=0,gold=0;
-var hold={l:0,r:0,u:0,b:0},press={p:0,k:0,s:0,m:0,t:0,x:0};
+var src={st:{l:0,r:0,u:0,b:0},tb:{u:0,b:0},kb:{l:0,r:0,u:0,b:0},gp:{l:0,r:0,u:0,b:0}},press={p:0,k:0,s:0,m:0,t:0,x:0};
 var projs=[],sparks=[],rings=[],bursts=[],cracks=[],p1,p2;
 
 var CH={
@@ -81,6 +121,8 @@ var CH={
 
 function fit(){
   var vw=innerWidth,vh=innerHeight,land=vw>vh*1.05;
+  var uk=Math.min(1,vw/415);if(land)uk=Math.min(uk,vh/400);
+  document.documentElement.style.setProperty('--u',uk.toFixed(3)+'px');
   app.style.width=vw+'px';app.style.height=vh+'px';
   document.body.classList.toggle('ls',land);
   var ah=land?vh:vh-padEl.offsetHeight;
@@ -108,9 +150,11 @@ function start(me){
   var other=me=='goku'?'vegeta':'goku';
   p1=mk(CH[me],W*0.25,1,true);p2=mk(CH[other],W*0.75,-1,false);
   projs=[];sparks=[];rings=[];bursts=[];cracks=[];fightT=0;koT=0;timeF=0;freeze=0;mode='fight';
-  document.getElementById('bm').firstChild.nodeValue=CH[me].beam;
-  document.getElementById('bt').firstChild.nodeValue=CH[me].tpn;
+  document.getElementById('lbm').textContent=CH[me].beam;
+  document.getElementById('lbt').textContent=CH[me].tpn;
+  for(var pk in press)press[pk]=0;
   ov.style.display='none';
+  document.body.classList.add('fighting');
 }
 
 function endMatch(){
@@ -119,6 +163,7 @@ function endMatch(){
   document.getElementById('tt').textContent=w===p1?'¡Ganaste!':'Perdiste';
   document.getElementById('sub').textContent=w.d.name+' gana. Elige luchador para otra pelea.';
   ov.style.display='flex';
+  document.body.classList.remove('fighting');
 }
 
 function spark(x,y,c,n){
@@ -272,9 +317,37 @@ function sep(){
 }
 
 function plIn(f){
-  var I=f.in;
-  I.l=hold.l;I.r=hold.r;I.u=hold.u;I.b=hold.b;
+  var I=f.in,S=src;
+  I.l=Math.max(S.st.l,S.kb.l,S.gp.l);
+  I.r=Math.max(S.st.r,S.kb.r,S.gp.r);
+  I.u=(S.st.u||S.tb.u||S.kb.u||S.gp.u)?1:0;
+  I.b=(S.st.b||S.tb.b||S.kb.b||S.gp.b)?1:0;
   ['p','k','s','m','t','x'].forEach(function(k){I[k]=press[k]>0?1:0;if(press[k]>0)press[k]--;});
+}
+var gpPrev={};
+function pollGP(){
+  var g=src.gp;g.l=0;g.r=0;g.u=0;g.b=0;
+  if(!navigator.getGamepads)return;
+  var ps=navigator.getGamepads(),p=null,i;
+  for(i=0;i<ps.length;i++){if(ps[i]&&ps[i].connected){p=ps[i];break;}}
+  if(!p)return;
+  var ax=p.axes[0]||0,ay=p.axes[1]||0,B=p.buttons;
+  function on(n){return !!(B[n]&&B[n].pressed);}
+  if(Math.abs(ax)>0.25){var v=Math.min(1,(Math.abs(ax)-0.25)/0.6);if(ax<0)g.l=v;else g.r=v;}
+  if(on(14))g.l=1;
+  if(on(15))g.r=1;
+  if(ay<-0.55||on(12)||on(6))g.u=1;
+  if(ay>0.55||on(13)||on(4))g.b=1;
+  var map={0:'p',1:'k',2:'s',3:'m',5:'t',7:'x'};
+  for(var n in map){
+    var d=on(+n);
+    if(d&&!gpPrev[n]){
+      if(mode=='fight')press[map[n]]=6;
+      else if(n==0)start('goku');
+      else if(n==1)start('vegeta');
+    }
+    gpPrev[n]=d;
+  }
 }
 function clr(f){for(var k in f.in)f.in[k]=0;}
 
@@ -814,26 +887,76 @@ function render(){
 var last=0,acc=0;
 function loop(ts){
   var dt=Math.min(100,ts-last);last=ts;acc+=dt;
+  pollGP();
   while(acc>=16.67){acc-=16.67;step();}
   render();
   requestAnimationFrame(loop);
 }
 
 /* ---------- controles ---------- */
-document.querySelectorAll('#pad button').forEach(function(b){
-  var k=b.dataset.k,h='lrub'.indexOf(k)>=0;
-  b.addEventListener('pointerdown',function(e){e.preventDefault();b.classList.add('on');if(h)hold[k]=1;else press[k]=6;});
-  ['pointerup','pointercancel','pointerleave'].forEach(function(n){
-    b.addEventListener(n,function(){b.classList.remove('on');if(h)hold[k]=0;});
+function vib(n){try{if(navigator.vibrate)navigator.vibrate(n);}catch(e){}}
+document.querySelectorAll('#pad [data-k]').forEach(function(b){
+  var k=b.dataset.k,h=(k=='u'||k=='b');
+  b.addEventListener('pointerdown',function(e){
+    e.preventDefault();try{b.setPointerCapture(e.pointerId);}catch(x){}
+    b.classList.add('on');if(h)src.tb[k]=1;else press[k]=6;vib(10);
+  });
+  ['pointerup','pointercancel'].forEach(function(n){
+    b.addEventListener(n,function(){b.classList.remove('on');if(h)src.tb[k]=0;});
   });
   b.addEventListener('contextmenu',function(e){e.preventDefault();});
 });
+(function(){
+  var zl=document.getElementById('zl'),stk=document.getElementById('stk'),kn=document.getElementById('knob'),sd=document.getElementById('sd');
+  var pid=null,sx=0,sy=0,R=58;
+  function put(x,y){stk.style.left=(x-R)+'px';stk.style.top=(y-R)+'px';sx=x;sy=y;}
+  function dock(){
+    if(pid!==null)return;
+    var r=sd.getBoundingClientRect();
+    R=r.width/2||58;
+    stk.style.width=(R*2)+'px';stk.style.height=(R*2)+'px';
+    put(r.left+R,r.top+R);
+  }
+  function rst(){
+    pid=null;stk.classList.remove('act');stk.classList.add('ghost');kn.style.transform='';
+    var s=src.st;s.l=0;s.r=0;s.u=0;s.b=0;dock();
+  }
+  function mv(e){
+    var dx=e.clientX-sx,dy=e.clientY-sy;
+    var m=Math.sqrt(dx*dx+dy*dy),mx=R*0.6,nx=dx,ny=dy;
+    if(m>mx){nx=dx/m*mx;ny=dy/m*mx;}
+    kn.style.transform='translate('+nx+'px,'+ny+'px)';
+    var ux=dx/R,uy=dy/R,s=src.st;
+    s.l=0;s.r=0;
+    if(Math.abs(ux)>0.18){var v=Math.min(1,(Math.abs(ux)-0.18)/0.4);if(ux<0)s.l=v;else s.r=v;}
+    s.u=(uy<-0.4&&-uy>Math.abs(ux)*0.6)?1:0;
+    s.b=(uy>0.4&&uy>Math.abs(ux)*0.6)?1:0;
+  }
+  zl.addEventListener('pointerdown',function(e){
+    if(pid!==null)return;e.preventDefault();pid=e.pointerId;
+    try{zl.setPointerCapture(pid);}catch(x){}
+    var x=Math.max(R+6,Math.min(innerWidth*0.5,e.clientX)),y=Math.max(R+6,Math.min(innerHeight-R-6,e.clientY));
+    put(x,y);stk.classList.remove('ghost');stk.classList.add('act');vib(8);mv(e);
+  });
+  zl.addEventListener('pointermove',function(e){if(e.pointerId===pid)mv(e);});
+  ['pointerup','pointercancel'].forEach(function(n){
+    zl.addEventListener(n,function(e){if(e.pointerId===pid)rst();});
+  });
+  zl.addEventListener('contextmenu',function(e){e.preventDefault();});
+  window.rstStick=rst;window.dockStick=dock;
+  setInterval(dock,400);dock();
+})();
 var KM={ArrowLeft:'l',a:'l',ArrowRight:'r',d:'r',ArrowUp:'u',w:'u',ArrowDown:'b',s:'b',j:'p',k:'k',l:'s',u:'m',i:'t',o:'x'};
 addEventListener('keydown',function(e){
   var k=KM[e.key];if(!k)return;e.preventDefault();
-  if('lrub'.indexOf(k)>=0)hold[k]=1;else if(!e.repeat)press[k]=6;
+  if('lrub'.indexOf(k)>=0)src.kb[k]=1;else if(!e.repeat)press[k]=6;
 });
-addEventListener('keyup',function(e){var k=KM[e.key];if(k&&'lrub'.indexOf(k)>=0)hold[k]=0;});
+addEventListener('keyup',function(e){var k=KM[e.key];if(k&&'lrub'.indexOf(k)>=0)src.kb[k]=0;});
+addEventListener('blur',function(){
+  window.rstStick();
+  for(var g in src.kb)src.kb[g]=0;
+  src.tb.u=0;src.tb.b=0;
+});
 document.getElementById('pg').onclick=function(){start('goku');};
 document.getElementById('pv').onclick=function(){start('vegeta');};
 
