@@ -1,4 +1,4 @@
-// DRAGON STICK FIGHTERS v11 - todo en un solo archivo (servidor + juego).
+// DRAGON STICK FIGHTERS v12 - todo en un solo archivo (servidor + juego).
 // Ejecutar:  node lanzarrocas.js   y abrir  http://127.0.0.1:8123
 const http = require('http');
 
@@ -37,40 +37,45 @@ button.on{background:#ff9a1f;color:#1a0d00;border-color:#ffd93b}
 #pad{flex:none;display:flex;justify-content:space-between;align-items:flex-end;padding:calc(8*var(--u)) calc(12*var(--u)) calc(8px + env(safe-area-inset-bottom));background:linear-gradient(180deg,#0e0724,#07030f);border-top:1px solid rgba(0,229,255,.45);box-shadow:0 -4px 22px rgba(0,229,255,.15);position:relative;z-index:5;pointer-events:none}
 .cl{display:flex;align-items:flex-end}
 #sd{width:calc(116*var(--u));height:calc(116*var(--u))}
-#ra{position:relative;width:calc(190*var(--u));height:calc(164*var(--u))}
-.sk{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;color:var(--c);border:calc(1.5*var(--u)) solid var(--c);background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.2),rgba(12,7,34,.72) 62%);box-shadow:0 0 calc(12*var(--u)) var(--g),inset 0 0 calc(10*var(--u)) var(--g);touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;pointer-events:auto;transition:transform .06s,background .06s,opacity .15s;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-.sk svg{width:calc(22*var(--u));height:calc(22*var(--u));fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.sk span{font:400 calc(9*var(--u))/1 Impact,'Arial Black',sans-serif;text-transform:uppercase;letter-spacing:.04em;margin-top:calc(1*var(--u))}
-.sk em{position:absolute;top:calc(-3*var(--u));right:calc(-3*var(--u));min-width:calc(16*var(--u));height:calc(16*var(--u));padding:0 calc(3*var(--u));border-radius:calc(8*var(--u));background:#0b0618;border:1px solid var(--c);color:var(--c);font:700 calc(9*var(--u))/calc(14*var(--u)) system-ui,sans-serif;font-style:normal;text-align:center}
-.sk.on{background:var(--c);color:#0b0618;transform:scale(.92);box-shadow:0 0 calc(22*var(--u)) var(--c)}
-#bp{left:calc(110*var(--u));top:calc(82*var(--u));width:calc(80*var(--u));height:calc(80*var(--u))}
-#bp svg{width:calc(30*var(--u));height:calc(30*var(--u))}
+#ra{position:relative;width:calc(190*var(--u));height:calc(176*var(--u))}
+.sk{position:absolute;border-radius:50%;color:#fff;display:flex;align-items:center;justify-content:center;touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer;pointer-events:auto;transition:transform .06s,opacity .15s}
+.sk::before{content:"";position:absolute;left:0;top:0;right:0;bottom:0;border-radius:50%;background:conic-gradient(from 200deg,#10172b,#7886a8 12%,#1b2440 26%,#4a5778 50%,#c8d2ea 64%,#1b2440 80%,#7886a8 92%,#10172b);box-shadow:0 0 0 calc(1.5*var(--u)) #c9a24a,0 0 calc(14*var(--u)) var(--g),0 calc(3*var(--u)) calc(6*var(--u)) rgba(0,0,0,.6)}
+.sk::after{content:"";position:absolute;left:calc(4*var(--u));top:calc(4*var(--u));right:calc(4*var(--u));bottom:calc(4*var(--u));border-radius:50%;background:radial-gradient(circle at 50% 30%,var(--c1) 0%,var(--c2) 46%,var(--c3) 100%);box-shadow:inset 0 calc(2*var(--u)) calc(5*var(--u)) rgba(255,255,255,.4),inset 0 calc(-4*var(--u)) calc(8*var(--u)) rgba(0,0,0,.5)}
+.sk svg{position:relative;z-index:2;width:calc(26*var(--u));height:calc(26*var(--u));fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 calc(3*var(--u)) rgba(255,255,255,.7))}
+.sk span{position:absolute;z-index:2;top:100%;left:50%;transform:translateX(-50%);margin-top:calc(1*var(--u));white-space:nowrap;font:400 calc(10*var(--u))/1 Impact,'Arial Black',sans-serif;color:#fff;letter-spacing:.03em;text-shadow:0 0 calc(3*var(--u)) #000,0 calc(1*var(--u)) calc(2*var(--u)) #000}
+.sk em{position:absolute;z-index:3;top:calc(-4*var(--u));right:calc(-4*var(--u));min-width:calc(17*var(--u));height:calc(17*var(--u));padding:0 calc(3*var(--u));border-radius:calc(9*var(--u));background:linear-gradient(#ffe08a,#c98f1a);border:1px solid #fff2b8;color:#2a1700;font:700 calc(9*var(--u))/calc(15*var(--u)) system-ui,sans-serif;font-style:normal;text-align:center}
+.sk.on{transform:scale(.93)}
+.sk.on::after{filter:brightness(1.45) saturate(1.2)}
+#bp{left:calc(110*var(--u));top:calc(82*var(--u));width:calc(80*var(--u));height:calc(80*var(--u));box-shadow:0 0 calc(20*var(--u)) var(--g)}
+#bp::before{clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);border-radius:0;box-shadow:none;background:linear-gradient(135deg,#f7de9a,#a9822f 35%,#f3d786 55%,#7a5a1e)}
+#bp::after{left:calc(5*var(--u));top:calc(5*var(--u));right:calc(5*var(--u));bottom:calc(5*var(--u));clip-path:polygon(30% 0,70% 0,100% 30%,100% 70%,70% 100%,30% 100%,0 70%,0 30%);border-radius:0}
+#bp svg{width:calc(36*var(--u));height:calc(36*var(--u))}
 #bp span{font-size:calc(11*var(--u))}
 #bk{left:calc(37*var(--u));top:calc(93*var(--u));width:calc(58*var(--u));height:calc(58*var(--u))}
 #bs{left:calc(71*var(--u));top:calc(22*var(--u));width:calc(62*var(--u));height:calc(62*var(--u))}
-.hn{position:absolute;font:400 calc(8*var(--u))/1 Impact,'Arial Black',sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;color:var(--c);opacity:.6;pointer-events:none;transition:opacity .1s,transform .1s}
+.hn{position:absolute;padding:calc(2*var(--u)) calc(6*var(--u));border-radius:calc(9*var(--u));background:rgba(8,6,26,.72);border:1px solid var(--c);font:400 calc(8*var(--u))/1 Impact,'Arial Black',sans-serif;font-style:normal;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;color:var(--c);opacity:.7;pointer-events:none;transition:opacity .1s,transform .1s,box-shadow .1s}
 .hn b{font:inherit}
-.hn.u{left:50%;bottom:calc(100% + 4*var(--u));transform:translateX(-50%)}
-.hn.l{right:calc(100% + 4*var(--u));top:50%;margin-top:calc(-4*var(--u))}
-.hn.r{left:calc(100% + 4*var(--u));top:50%;margin-top:calc(-4*var(--u))}
-.hn.dim{opacity:.25}
-.hn.hot{opacity:1;text-shadow:0 0 calc(8*var(--u)) var(--c)}
+.hn.u{left:50%;bottom:calc(100% + 5*var(--u));transform:translateX(-50%)}
+.hn.l{right:calc(100% + 5*var(--u));top:50%;margin-top:calc(-7*var(--u))}
+.hn.r{left:calc(100% + 5*var(--u));top:50%;margin-top:calc(-7*var(--u))}
+.hn.dim{opacity:.3}
+.hn.hot{opacity:1;box-shadow:0 0 calc(10*var(--u)) var(--c);background:rgba(8,6,26,.9)}
 .hn.hot.dim{opacity:.5}
-.hn.u.hot{transform:translateX(-50%) scale(1.3)}
-.hn.l.hot,.hn.r.hot{transform:scale(1.3)}
+.hn.u.hot{transform:translateX(-50%) scale(1.25)}
+.hn.l.hot,.hn.r.hot{transform:scale(1.25)}
 #zl{position:fixed;left:0;top:70px;bottom:0;width:50vw;z-index:4;touch-action:none;pointer-events:none}
 body.fighting #zl{pointer-events:auto}
-#stk{position:fixed;z-index:6;display:none;width:calc(116*var(--u));height:calc(116*var(--u));border-radius:50%;border:2px solid #00e5ff;background:radial-gradient(circle,rgba(0,229,255,.05) 35%,rgba(10,6,34,.7) 100%);box-shadow:0 0 calc(14*var(--u)) rgba(0,229,255,.45),inset 0 0 calc(16*var(--u)) rgba(0,229,255,.25);pointer-events:none;transition:opacity .2s}
+#stk{position:fixed;z-index:6;display:none;width:calc(116*var(--u));height:calc(116*var(--u));border-radius:50%;background:conic-gradient(from 200deg,#10172b,#7886a8 12%,#1b2440 26%,#4a5778 50%,#c8d2ea 64%,#1b2440 80%,#7886a8 92%,#10172b);box-shadow:0 0 0 calc(1.5*var(--u)) #c9a24a,0 0 calc(16*var(--u)) rgba(30,167,255,.5),0 calc(3*var(--u)) calc(8*var(--u)) rgba(0,0,0,.6);pointer-events:none;transition:opacity .2s}
 body.fighting #stk{display:block}
-#stk.ghost{opacity:.5}
-#stk::before{content:"";position:absolute;left:22%;top:22%;right:22%;bottom:22%;border-radius:50%;border:1px dashed rgba(0,229,255,.4)}
-#stk .ar{position:absolute;font:400 calc(10*var(--u))/1 system-ui,sans-serif;color:#00e5ff;opacity:.55;letter-spacing:.05em}
-#knob{position:absolute;left:28%;top:28%;width:44%;height:44%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c9fbff,#19c9e6 55%,#04657a);box-shadow:0 0 calc(14*var(--u)) rgba(0,229,255,.8),inset 0 -4px 8px rgba(0,0,0,.35);transition:transform .12s ease-out}
-#stk.act{border-color:#8ff3ff;box-shadow:0 0 calc(22*var(--u)) rgba(0,229,255,.8),inset 0 0 calc(20*var(--u)) rgba(0,229,255,.4)}
-#stk.act #knob{transition:none;box-shadow:0 0 calc(24*var(--u)) #00e5ff,inset 0 -4px 8px rgba(0,0,0,.3)}
+#stk.ghost{opacity:.55}
+#stk::before{content:"";position:absolute;left:calc(6*var(--u));top:calc(6*var(--u));right:calc(6*var(--u));bottom:calc(6*var(--u));border-radius:50%;background:radial-gradient(circle,#10305a 0%,#081a38 60%,#040c1c 100%);box-shadow:inset 0 0 calc(14*var(--u)) rgba(30,167,255,.45)}
+#stk::after{content:"";position:absolute;left:24%;top:24%;right:24%;bottom:24%;border-radius:50%;border:1px dashed rgba(120,200,255,.45)}
+#stk .ar{position:absolute;z-index:2;font:400 calc(10*var(--u))/1 system-ui,sans-serif;color:#7fd4ff;opacity:.75;letter-spacing:.05em}
+#knob{position:absolute;z-index:3;left:28%;top:28%;width:44%;height:44%;border-radius:50%;background:radial-gradient(circle at 35% 28%,#e3f8ff,#3db4ff 45%,#07407f);box-shadow:0 0 0 calc(1.5*var(--u)) #d9b45c,0 0 calc(14*var(--u)) rgba(60,180,255,.8),inset 0 calc(-4*var(--u)) calc(8*var(--u)) rgba(0,0,40,.45);transition:transform .12s ease-out}
+#stk.act{box-shadow:0 0 0 calc(1.5*var(--u)) #ffe08a,0 0 calc(26*var(--u)) rgba(60,180,255,.9),0 calc(3*var(--u)) calc(8*var(--u)) rgba(0,0,0,.6)}
+#stk.act #knob{transition:none;box-shadow:0 0 0 calc(1.5*var(--u)) #ffe08a,0 0 calc(24*var(--u)) #5cc8ff,inset 0 calc(-4*var(--u)) calc(8*var(--u)) rgba(0,0,40,.4)}
 .ls #pad{position:absolute;left:0;right:0;bottom:0;background:transparent;border:0;box-shadow:none;padding:0 calc(14*var(--u)) calc(8px + env(safe-area-inset-bottom))}
-.ls .sk{background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.14),rgba(12,7,34,.5) 62%)}
-.ls .sk.on{background:var(--c)}
+.ls .sk::after{opacity:.9}
 </style>
 </head>
 <body>
@@ -86,17 +91,17 @@ body.fighting #stk{display:block}
       <div class="pick"><button id="pg">Goku</button><button id="pv">Vegeta</button></div>
       <button id="fs2" class="fsb">&#x26F6; Pantalla completa</button>
       <p>Izquierda: toca para saltar o arrastra para sacar la palanca (arriba salta, abajo guarda). Derecha: Puño y Patada. Ki: toca para lanzar bola de ki, desliza arriba para Rayo, a la izquierda para Tele y a la derecha para SSJ.</p>
-      <p style="opacity:.5;font-size:11px">versión 11</p>
+      <p style="opacity:.5;font-size:11px">versión 12</p>
     </div>
   </div>
   <div id="pad">
     <div class="cl"><div id="sd"></div></div>
     <div id="ra">
-      <div class="sk" id="bp" data-k="p" style="--c:#ff7a3d;--g:rgba(255,122,61,.35)"><svg viewBox="0 0 24 24"><path d="M12 2.8l2.4 5.4 5.8.6-4.4 3.9 1.3 5.7L12 15.4 6.9 18.4l1.3-5.7L3.8 8.8l5.8-.6z"/></svg><span>Puño</span></div>
-      <div class="sk" id="bk" data-k="k" style="--c:#ff4d9d;--g:rgba(255,77,157,.3)"><svg viewBox="0 0 24 24"><path d="M4 19c6-1 12-7 15-14"/><path d="M9 20c5-1 10-6 12-12"/></svg><span>Patada</span></div>
-      <div class="sk" id="bs" style="--c:#6fd0ff;--g:rgba(111,208,255,.3)"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span>Ki</span><em>8</em>
-        <i class="hn u" id="bm" style="--c:#b57bff">&#8593; <b id="lbm">Kame</b> 50</i>
-        <i class="hn l" id="bt" style="--c:#3dffd0">&#8592; <b id="lbt">Tele</b> 20</i>
+      <div class="sk" id="bp" data-k="p" style="--c1:#ffd27a;--c2:#ff7a1f;--c3:#8a1c00;--g:rgba(255,110,30,.55)"><svg viewBox="0 0 24 24"><path fill="rgba(255,255,255,.25)" d="M12 2.8l2.4 5.4 5.8.6-4.4 3.9 1.3 5.7L12 15.4 6.9 18.4l1.3-5.7L3.8 8.8l5.8-.6z"/></svg><span>Puño</span></div>
+      <div class="sk" id="bk" data-k="k" style="--c1:#ffb3e0;--c2:#ff3d9a;--c3:#7a0a47;--g:rgba(255,61,154,.5)"><svg viewBox="0 0 24 24"><path d="M4 19c6-1 12-7 15-14"/><path d="M9 20c5-1 10-6 12-12"/></svg><span>Patada</span></div>
+      <div class="sk" id="bs" style="--c1:#a8ecff;--c2:#1ea7ff;--c3:#063d8f;--g:rgba(30,167,255,.55)"><svg viewBox="0 0 24 24"><circle fill="rgba(255,255,255,.25)" cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3"/></svg><span>Ki</span><em>8</em>
+        <i class="hn u" id="bm" style="--c:#c79bff">&#8593; <b id="lbm">Kame</b> 50</i>
+        <i class="hn l" id="bt" style="--c:#5dffd9">&#8592; <b id="lbt">Tele</b> 20</i>
         <i class="hn r" id="bx" style="--c:#ffd93b">&#8594; SSJ 60</i>
       </div>
     </div>
