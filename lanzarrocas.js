@@ -1972,4 +1972,4 @@ function onMsg(c, s) {
     const r = { h: hc, g: c, over: false, t0: Date.now() };
     hc.room = r; c.room = r;
     snd(hc, { t: 'room', role: 'host', opp: a.name, hch, gch });
-    snd(c, { t: 'room', role: 'guest', opp: hc.acc
+    snd(c, { t: 'room', role: 'guest', opp: hc.acc 
